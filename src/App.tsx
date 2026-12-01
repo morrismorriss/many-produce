@@ -154,13 +154,22 @@ function Frame({ onSwitchVault }: { onSwitchVault: () => void }) {
     return () => { clearTimeout(first); clearInterval(every); };
   }, [todoistOn, fs]);
 
-  // Pick up edits made in other apps straight away.
+  // Pick up edits made in other apps straight away, and items sent from the phone.
+  const syncPhone = useApp().syncPhone;
   useEffect(() => {
-    if (!fs.watch) return;
+    void syncPhone();
+    const every = setInterval(() => void syncPhone(), 60 * 1000);
+    if (!fs.watch) return () => clearInterval(every);
     let un: (() => void) | undefined;
-    void fs.watch(() => void reload(true)).then((u) => (un = u));
-    return () => un?.();
-  }, [fs, reload]);
+    void fs.watch((paths) => void reload(true).then(() => { if (paths.some((p) => p.startsWith("phone/"))) void syncPhone(); })).then((u) => (un = u));
+    return () => { clearInterval(every); un?.(); };
+  }, [fs, reload, syncPhone]);
+  // Keep the phone's copy of links, to-dos and categories fresh.
+  const { links, todos, projects, settings } = useApp().data;
+  useEffect(() => {
+    const t = setTimeout(() => void syncPhone(), 1500);
+    return () => clearTimeout(t);
+  }, [links, todos, projects, settings, syncPhone]);
   const [sidebar, setSidebar] = useState(true);
   const [palette, setPalette] = useState(false);
   useTheme();

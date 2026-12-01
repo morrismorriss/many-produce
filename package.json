@@ -9,6 +9,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "phone:dev": "vite --config vite.mobile.config.ts --port 1421 --open /mobile.html",
+    "phone:build": "vite build --config vite.mobile.config.ts && node -e \"require('fs').renameSync('dist-mobile/mobile.html','dist-mobile/index.html')\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"

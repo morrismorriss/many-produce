@@ -11,6 +11,7 @@ import { saveBinaryFile } from "../components/bits";
 import { TodoistSettings } from "./TodoistSettings";
 import { SUPPORT_URL, openExternal } from "../components/Support";
 import { ThemePicker } from "./ThemePicker";
+import { PhoneSettings } from "./PhoneSettings";
 
 export function Settings({ onSwitchVault }: { onSwitchVault: () => void }) {
   const { data, saveSettings, saveSponsor, fs, reload, projectBySlug, project, money, toast } = useApp();
@@ -108,6 +109,8 @@ export function Settings({ onSwitchVault }: { onSwitchVault: () => void }) {
           </div>
           <p className="small muted">To bring in a bank or card statement, use Import on Money → Transactions. Budgets import on Money → Budget, availability on Schedule → Availability.</p>
         </section>
+
+        <PhoneSettings />
 
         <TodoistSettings />
 

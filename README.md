@@ -36,6 +36,10 @@ Also included: the Cmd/Ctrl+K command palette (jumps to any screen, project, per
 
 Everything in the spec's ten build phases is built.
 
+### Phone quick add
+
+A small web page for your phone: sign in with Google, then add income and expenses to the ledger, see and add links (with their notes), and add or tick off to-dos. Keep your vault in Google Drive and everything you add lands in it; the desktop app picks it up within a minute. There's no server and no Many Produce account, and the page can only see the folder you choose. See [docs/phone-quick-add.md](docs/phone-quick-add.md) for how to use and host it (`npm run phone:dev` / `npm run phone:build`).
+
 ### Importing from spreadsheets
 
 Every list has an **Import CSV** button: Collaborators (including Google Contacts and Outlook exports), Venues, Ledger, Budget, Payments, Schedule, Shopping list and Equipment log. The dialog matches the file's columns to the app's fields (you can change any of them), shows a preview, and skips rows that are already there, or updates them if you tick the box. Each import can be undone right after. Paid payments can be added to Transactions, matching expenses that are already there instead of doubling them. Schedule and shopping imports match names to collaborators and venues and can add new people. Every dialog can download a blank template CSV.

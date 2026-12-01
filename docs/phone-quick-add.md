@@ -1,0 +1,99 @@
+# Phone quick add
+
+A small web page for your phone. Sign in with Google, then add income and
+expenses to the ledger, see and add links (with their notes), and add or tick
+off to-dos. Everything lands in your Many Produce folder in Google Drive, and
+the desktop app picks it up.
+
+There's no server and no Many Produce account. The page runs in your phone's
+browser and talks straight to your own Google Drive.
+
+## Using it
+
+1. On your computer, put your Many Produce vault folder inside Google Drive
+   (install **Google Drive for desktop**, then move the folder into "My Drive"
+   and open it from there in Many Produce).
+2. On your phone, open the quick add page, sign in with the same Google
+   account, and choose that folder.
+3. Open Many Produce on your computer once. From then on the phone shows your
+   projects, categories, money sources, links and to-dos.
+4. Add things on the go. They show up in the desktop app within a minute or
+   so of Google Drive syncing (or the next time you open it).
+
+Tip: in Safari use **Share → Add to Home Screen**, in Chrome **⋮ → Add to Home
+screen**, so it opens like an app.
+
+No signal? Items wait on the phone and send when you're back online (keep the
+page open, or open it again later).
+
+### What the page can see
+
+It asks for Google's narrowest Drive permission (`drive.file`). It can only
+see the folder you choose and the files it creates itself. It can't read
+anything else in your Drive, including your ledger, contracts or tax
+documents.
+
+### How it works
+
+- Each item you add is one small file in `phone/` inside your vault, e.g.
+  `phone/entry-mf3k2a9x1.json`. The phone never edits your real files, so it
+  can't clash with changes made on the computer.
+- The desktop app checks `phone/` when it opens, every minute, and whenever
+  files change. It adds each item (income and expenses go to Transactions with
+  "Added from phone" in the notes), then moves the file to
+  `.manyproduce/trash/`. Each item is added once, even if a file turns up twice.
+- The desktop app keeps `phone/snapshot.json` up to date with your projects,
+  categories, money sources, links and open to-dos, which is what the phone
+  shows.
+
+## Hosting it (one-time setup)
+
+The page is a static site built from this repo and published with GitHub
+Pages. It needs a free Google Cloud project for sign-in.
+
+### 1. Google Cloud
+
+1. Go to <https://console.cloud.google.com/> and create a project (e.g. "Many Produce").
+2. **APIs & Services → Library**: enable **Google Drive API** and **Google Picker API**.
+3. **Google Auth Platform → Branding** (the OAuth consent screen): app name
+   "Many Produce", your support email, and the Pages address as the home page.
+   Audience: **External**.
+4. **Data access**: add the scope `https://www.googleapis.com/auth/drive.file`.
+   It's a non-sensitive scope, so it doesn't need Google's security review.
+5. **Clients → Create client → Web application**. Under **Authorized JavaScript
+   origins** add `https://<your-github-username>.github.io` (and
+   `http://localhost:1421` for testing). Copy the **Client ID**.
+6. **APIs & Services → Credentials → Create credentials → API key**. Restrict it
+   to **Websites** `https://<your-github-username>.github.io/*` (and
+   `http://localhost:1421/*`), and to the **Google Picker API**. Copy the key.
+7. Copy the **project number** from the project's dashboard (Cloud overview).
+8. While the app is in **Testing**, only test users you add can sign in (up
+   to 100). Click **Publish app** to let anyone sign in.
+
+### 2. GitHub
+
+1. Repo **Settings → Pages → Source: GitHub Actions**.
+2. Repo **Settings → Secrets and variables → Actions → Variables**, add:
+   - `GOOGLE_CLIENT_ID`: the client ID
+   - `GOOGLE_API_KEY`: the API key
+   - `GOOGLE_APP_ID`: the project number
+3. Run the **Phone quick add (GitHub Pages)** workflow (it also runs on every
+   push to `main`). The page is at
+   `https://<your-github-username>.github.io/many-produce/`.
+
+These three values end up in the public page. That's expected for web sign-in:
+Google only accepts them from the addresses you listed.
+
+### Running it locally
+
+```bash
+VITE_GOOGLE_CLIENT_ID=… VITE_GOOGLE_API_KEY=… VITE_GOOGLE_APP_ID=… npm run phone:dev
+```
+
+## Limits
+
+- **Google Drive only for now.** iCloud Drive has no way for a web page to
+  reach it. Dropbox could be added the same way later.
+- The phone can't edit or delete existing entries; do that on the computer.
+- Sign-in lasts about an hour; after that the page asks you to sign in again
+  (one tap) before it sends anything waiting.

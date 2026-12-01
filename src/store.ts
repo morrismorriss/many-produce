@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import type { VaultFS } from "./lib/fs";
 import { removeWithFees, upsertWithFees } from "./lib/ledger";
+import { PHONE_DIR, SNAPSHOT_FILE, SNAPSHOT_PATH, buildSnapshot, isEntryFile, parsePhoneItem, parseSnapshot, planPhoneImport, type PhoneItem } from "./lib/phone";
 import { ledgerEntryForPayment } from "./lib/payments";
 import { newDocPath, paymentsForSchedule } from "./lib/paperwork";
 import { EMPTY_STATE, deleteAllTasks, desktopApi, runSync, wantedTasks, type SyncState } from "./lib/todoist";
@@ -119,6 +120,8 @@ interface State {
   todoistTurnOff: (deleteTasks: boolean) => Promise<void>;
   dismissTodoistConfirm: (paymentId: string) => void;
   reload: (quiet?: boolean) => Promise<void>;
+  /** Add anything sent from the phone quick add, then refresh the phone's snapshot. */
+  syncPhone: () => Promise<void>;
 }
 
 const yearsOf = (...entries: (LedgerEntry | undefined)[]) =>
@@ -126,6 +129,8 @@ const yearsOf = (...entries: (LedgerEntry | undefined)[]) =>
 
 const upsert = <T,>(list: T[], item: T, key: (x: T) => string) =>
   list.some((x) => key(x) === key(item)) ? list.map((x) => (key(x) === key(item) ? item : x)) : [...list, item];
+
+let phoneBusy = false;
 
 export const useStore = create<State>()((set, get) => {
   const patch = (fn: (d: VaultData) => Partial<VaultData>) => set((s) => ({ data: { ...s.data, ...fn(s.data) } }));
@@ -553,6 +558,49 @@ export const useStore = create<State>()((set, get) => {
       patch((d) => ({ clearances: { ...d.clearances, [project]: c } }));
       await vault.saveClearances(get().fs, project, c).catch(fail);
     },
+    syncPhone: async () => {
+      const fs = get().fs;
+      if (!fs || phoneBusy) return;
+      phoneBusy = true;
+      try {
+        const files = (await fs.list(PHONE_DIR).catch(() => [])).filter((e) => !e.is_dir);
+        if (!files.length) return; // no phone set up for this vault
+        const names = files.filter((e) => isEntryFile(e.name)).map((e) => `${PHONE_DIR}/${e.name}`);
+        const items: PhoneItem[] = [];
+        const done: string[] = [];
+        for (const path of names) {
+          const item = parsePhoneItem((await fs.read(path)) ?? "");
+          if (item) { items.push(item); done.push(path); }
+        }
+        if (items.length) {
+          const d = get().data;
+          const plan = planPhoneImport(items, d);
+          if (plan.entries.length) await get().importEntries(plan.entries);
+          const doneIds = new Map(plan.done.map((x) => [x.id, x.date]));
+          if (plan.todos.length || plan.done.length) {
+            const all = [...get().data.todos, ...plan.todos];
+            await get().saveTodos(all.map((t) => (doneIds.has(t.id) && !t.done ? { ...t, done: true, done_date: doneIds.get(t.id)! } : t)));
+          }
+          if (plan.links.length) await get().saveLinks([...get().data.links, ...plan.links]);
+          for (const path of done) await fs.trash(path).catch(fail);
+          const n = plan.entries.length + plan.todos.length + plan.links.length + plan.done.length;
+          if (n) get().toast(`Added ${n} item${n === 1 ? "" : "s"} from your phone`);
+        }
+        // Only update a snapshot the phone created; Google won't let the phone read one we create.
+        if (files.some((e) => e.name === SNAPSHOT_FILE)) {
+          const snap = buildSnapshot(get().data);
+          const old = parseSnapshot(await fs.read(SNAPSHOT_PATH));
+          if (!old || JSON.stringify({ ...old, updated: undefined }) !== JSON.stringify({ ...snap, updated: undefined })) {
+            await fs.write(SNAPSHOT_PATH, JSON.stringify({ ...snap, updated: new Date().toISOString() }, null, 2));
+          }
+        }
+      } catch (e) {
+        get().toast(`Couldn't read phone items: ${String(e)}`);
+      } finally {
+        phoneBusy = false;
+      }
+    },
+
     saveTodos: async (t) => {
       patch(() => ({ todos: t }));
       await vault.saveTodos(get().fs, t).catch(fail);

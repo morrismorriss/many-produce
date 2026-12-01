@@ -1,0 +1,72 @@
+/* Phone quick add. Same colors as the desktop app's default theme. */
+:root {
+  --bg: #fcfcfc; --surface: #ffffff; --surface-2: #f5f3f1; --border: #e8e4de;
+  --text: #2f2b28; --muted: #756c66; --primary: #8a1c2b; --on-primary: #fff;
+  --blue: #3d6b8c; --amber-bg: #fbefd9; --amber: #7a4d00; --danger: #a1262f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1917; --surface: #24211f; --surface-2: #2e2a27; --border: #3a3532;
+    --text: #efe9e4; --muted: #b0a69e; --primary: #d06a78; --on-primary: #1b1917;
+    --blue: #8db4d1; --amber-bg: #3d2f14; --amber: #f2c776; --danger: #f08a92;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.m-app { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+.m-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.m-spacer { flex: 1; }
+.m-main { max-width: 560px; margin: 0 auto; padding: 12px 14px 40px; display: flex; flex-direction: column; gap: 12px; }
+.m-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.m-card h2 { margin: 0 0 8px; font-size: 20px; }
+.m-card h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.m-welcome ol { padding-left: 20px; }
+.m-muted { color: var(--muted); }
+.small { font-size: 13px; }
+.m-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.m-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: var(--amber-bg); color: var(--amber); font-size: 14px; }
+.m-error { color: var(--danger); }
+.m-pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.m-pill.amber { background: var(--amber-bg); color: var(--amber); }
+.m-link { border: 0; background: none; color: var(--muted); padding: 6px 0; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.m-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+.m-btn.small { min-height: 36px; padding: 6px 12px; }
+.m-btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; width: 100%; }
+.m-btn.primary.blue { background: var(--blue); border-color: var(--blue); }
+.m-btn.big { min-height: 52px; font-size: 17px; }
+.m-btn:disabled { opacity: .5; }
+
+.m-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; }
+.m-tabs button { border: 0; background: none; padding: 9px 4px; border-radius: 9px; min-height: 40px; }
+.m-tabs button[aria-selected="true"] { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+.m-form { display: flex; flex-direction: column; gap: 10px; }
+.m-form label { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.m-form label > span { font-size: 13px; color: var(--muted); }
+.m-form input, .m-form select, .m-form textarea, .m-toolbar input { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 16px; }
+.m-form textarea { resize: vertical; }
+.m-row { display: flex; gap: 10px; }
+.m-amount input { font-size: 30px; font-weight: 600; min-height: 60px; font-variant-numeric: tabular-nums; }
+.m-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; }
+.m-seg button { border: 0; background: none; padding: 9px; border-radius: 9px; min-height: 40px; }
+.m-seg button.on { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.m-seg button.on.in { background: var(--blue); }
+.m-saved { margin: 0; min-height: 1.2em; text-align: center; color: var(--blue); font-weight: 600; }
+
+.m-toolbar { display: flex; gap: 8px; }
+.m-toolbar input { flex: 1; }
+.m-list { list-style: none; margin: 0; padding: 0; }
+.m-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.m-list li:first-child { border-top: 0; }
+.m-list.links li a { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; text-decoration: none; min-height: 40px; }
+.m-list.todos input { width: 22px; height: 22px; flex: none; }
+.m-list li.done .m-grow { text-decoration: line-through; color: var(--muted); }
+.m-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.m-grow small { color: var(--muted); font-size: 13px; }
+.m-notes { margin: 0; width: 100%; font-size: 14px; color: var(--muted); white-space: pre-wrap; }
+.in { color: var(--blue); }
+code { font-size: 14px; }

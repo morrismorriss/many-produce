@@ -492,3 +492,14 @@ table.daily-calls input[type="time"] { width: 100px; }
 .todoist-where { border: 0; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
 .todoist-where legend { padding: 0; margin-bottom: 4px; }
 .todoist-where > label { display: flex; gap: 6px; align-items: flex-start; }
+
+/* Export dialog */
+.export-list { display: flex; flex-direction: column; gap: 8px; }
+.export-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.export-opt:hover, .export-opt:focus-visible { border-color: var(--primary); background: var(--surface-2); }
+
+/* Pages inside the open sidebar section (e.g. Money → Budget · Transactions · Payments) */
+.nav .subnav { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 4px 12px; padding-left: 8px; border-left: 1px solid var(--border); }
+.nav .subnav button { padding: 4px 10px; font-size: 0.93em; color: var(--muted); }
+.nav .subnav button[aria-current="page"] { color: var(--text); font-weight: 600; background: var(--surface-2); }
+.nav button.open { font-weight: 600; }

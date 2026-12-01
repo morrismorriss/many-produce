@@ -124,7 +124,7 @@ function Preview({ t, vars }: { t: Theme; vars: React.CSSProperties }) {
       </div>
       <div className="pv-body">
         <div className="pv-side">
-          <span className="on">Dashboard</span><span>Contacts</span><span>Bookkeeping</span><span>Paperwork</span><span>Schedule</span>
+          <span className="on">Dashboard</span><span>Contacts</span><span>Money</span><span>Paperwork</span><span>Schedule</span>
           <span style={{ marginTop: 8, fontSize: 11, color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".06em" }}>Projects</span>
           {t.tags.slice(0, 4).map((c, i) => <span key={i} style={{ display: "flex", gap: 6, alignItems: "center" }}><span style={{ width: 9, height: 9, borderRadius: 3, background: c }} />{["Prodigy", "Made Men", "Night Shift", "Overhead"][i]}</span>)}
         </div>

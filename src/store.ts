@@ -301,7 +301,7 @@ export const useStore = create<State>()((set, get) => {
         const e = ledgerEntryForPayment(p, today);
         await get().saveEntry(e);
         await get().savePayment({ ...p, status: "paid", paid_date: today, ledger_id: e.id });
-        get().toast("Marked paid · added to Bookkeeping", () => void get().setPaid(id, false));
+        get().toast("Marked paid · added to Transactions", () => void get().setPaid(id, false));
       } else if (!paid && p.status === "paid") {
         if (p.ledger_id) {
           const { next, removed } = removeWithFees(get().data.ledger, p.ledger_id);
@@ -457,7 +457,7 @@ export const useStore = create<State>()((set, get) => {
           next = { ...next, ledger_id: e.id };
         }
         await get().saveShoppingItem(next);
-        if (e) get().toast(`Got it · ${e.description} added to Bookkeeping`);
+        if (e) get().toast(`Got it · ${e.description} added to Transactions`);
       } else {
         if (i.ledger_id) {
           const { next, removed } = removeWithFees(get().data.ledger, i.ledger_id);

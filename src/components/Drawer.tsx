@@ -90,7 +90,7 @@ function DrawerContent({ onClose, full, onToggleFull }: { onClose: () => void; f
             <div className="spacer" />
             <button className="btn danger" onClick={() => { void deletePayment(p.id); onClose(); }}>Delete</button>
           </div>
-          {p.status === "paid" && <p className="small muted">Marking it unpaid removes the matching Bookkeeping entry.</p>}
+          {p.status === "paid" && <p className="small muted">Marking it unpaid removes the matching transaction.</p>}
         </div>
         {editing && <PaymentModal existing={p} onClose={() => setEditing(false)} />}
       </>

@@ -106,7 +106,7 @@ export function Settings({ onSwitchVault }: { onSwitchVault: () => void }) {
             <button className="btn" onClick={async () => { const files = await collectVault(fs); await saveBinaryFile(`many-produce-backup-${new Date().toISOString().slice(0, 10)}.zip`, zipSync(files)); toast(`Backed up ${Object.keys(files).length} files`); }}>Back up vault (zip)</button>
             <button className="btn" onClick={async () => { const csv = exportAllCSV(data); await saveBinaryFile(`many-produce-export-${new Date().toISOString().slice(0, 10)}.zip`, zipSync(Object.fromEntries(Object.entries(csv).map(([k, v]) => [k, strToU8(v)])))); }}>Export everything to CSV (zip)</button>
           </div>
-          <p className="small muted">To bring in a bank or card statement, use Import CSV on Bookkeeping → Ledger. Budgets import on Bookkeeping → Budget, availability on Schedule → Availability.</p>
+          <p className="small muted">To bring in a bank or card statement, use Import on Money → Transactions. Budgets import on Money → Budget, availability on Schedule → Availability.</p>
         </section>
 
         <TodoistSettings />

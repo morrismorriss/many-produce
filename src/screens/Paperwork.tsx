@@ -266,7 +266,7 @@ function Tab1099() {
           <p className="muted">No payments to people or businesses in {year}.</p>
         )}
         <p className="small muted" style={{ marginTop: 10 }}>
-          Not tax advice. Totals come from Bookkeeping expenses by payee (sponsor fees are left out). Whether someone needs a 1099 depends on what you paid them for, how you paid (card and payment-app payments are often reported by the processor instead), and the current IRS threshold, which you can change above. Export the list for whatever filing service you use.
+          Not tax advice. Totals come from expenses in Transactions by payee (sponsor fees are left out). Whether someone needs a 1099 depends on what you paid them for, how you paid (card and payment-app payments are often reported by the processor instead), and the current IRS threshold, which you can change above. Export the list for whatever filing service you use.
         </p>
       </section>
     </>

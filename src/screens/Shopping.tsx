@@ -222,8 +222,8 @@ function ReimburseModal({ item, onClose }: { item: ShoppingItem; onClose: () => 
         <Field label="Pay from"><select value={method} onChange={(e) => setMethod(e.target.value)}>{data.settings.money_sources.map((s) => <option key={s.name}>{s.name}</option>)}<option>Venmo/Zelle</option></select></Field>
         <Field label="Due"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       </div>
-      <label className="small"><input type="checkbox" checked={paidNow} onChange={(e) => setPaidNow(e.target.checked)} /> I&apos;ve already paid them back (adds it to Bookkeeping now)</label>
-      <p className="small muted">This adds a payment to {person?.name ?? "them"} in Payments. When it&apos;s marked paid, the expense lands in Bookkeeping under {item.department || "the item's"} costs.</p>
+      <label className="small"><input type="checkbox" checked={paidNow} onChange={(e) => setPaidNow(e.target.checked)} /> I&apos;ve already paid them back (adds it to Transactions now)</label>
+      <p className="small muted">This adds a payment to {person?.name ?? "them"} in Payments. When it&apos;s marked paid, the expense lands in Transactions under {item.department || "the item's"} costs.</p>
       <div className="toolbar"><div className="spacer" /><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={() => { void reimburse(item, { method, due, paidNow }); onClose(); }}>{paidNow ? "Mark reimbursed" : "Add to Payments"}</button></div>
     </Modal>
   );

@@ -15,7 +15,7 @@ export function Placeholder({ screen }: { screen: Screen }) {
         <div className="placeholder card">
           <span className="pill amber">Build phase {nav.phase}</span>
           <h2 style={{ marginTop: 10 }}>{nav.label} is coming in a later build</h2>
-          <p className="muted">This first build covers the vault, projects, Bookkeeping, Budget, Payments, the Dashboard forecast, Collaborators and Venues. Here&apos;s what {nav.label} will do:</p>
+          <p className="muted">This first build covers the vault, projects, Money, Budget, Payments, the Dashboard forecast, Collaborators and Venues. Here&apos;s what {nav.label} will do:</p>
           <ul>{(PLANS[screen] ?? []).map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       </div>

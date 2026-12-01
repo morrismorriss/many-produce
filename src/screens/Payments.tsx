@@ -31,7 +31,7 @@ export function Payments() {
   return (
     <>
       <Header
-        title="Bookkeeping"
+        title="Money"
         actions={
           <>
             <button className="btn" onClick={() => saveTextFile("payments.ics", paymentsToICS(list, data.settings.currency), "text/calendar")}>Export to calendar (.ics)</button>
@@ -87,7 +87,7 @@ export function Payments() {
           </table></div>
         ) : (
           <Empty title="No payments scheduled">
-            <p>Schedule what you owe. Ticking one paid adds it to Bookkeeping with the project and category filled in.</p>
+            <p>Schedule what you owe. Ticking one paid adds it to Transactions with the project and category filled in.</p>
           </Empty>
         )}
       </div>

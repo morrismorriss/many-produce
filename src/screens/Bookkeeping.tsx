@@ -45,7 +45,7 @@ export function Bookkeeping() {
   return (
     <>
       <Header
-        title="Bookkeeping"
+        title="Money"
         actions={
           <>
             <button className="btn blue" onClick={() => setForm("income")}>

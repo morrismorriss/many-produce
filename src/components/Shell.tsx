@@ -21,7 +21,7 @@ export interface Section {
 export const NAV: Section[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "collaborators", label: "Contacts", tabs: [{ id: "collaborators", label: "Collaborators" }, { id: "venues", label: "Venues" }] },
-  { id: "bookkeeping", label: "Bookkeeping", tabs: [{ id: "bookkeeping", label: "Ledger" }, { id: "budget", label: "Budget" }, { id: "payments", label: "Payments" }] },
+  { id: "budget", label: "Money", tabs: [{ id: "budget", label: "Budget" }, { id: "bookkeeping", label: "Transactions" }, { id: "payments", label: "Payments" }] },
   { id: "paperwork", label: "Paperwork" },
   { id: "schedule", label: "Schedule" }, // calendar, availability, scenes and the timeline
   { id: "shopping", label: "Supplies", tabs: [{ id: "shopping", label: "Shopping list" }, { id: "inventory", label: "Equipment log" }] },
@@ -63,7 +63,7 @@ export function Sidebar() {
     const overdue = open.filter((p) => groupOf(p, today) === "Overdue").length;
     const ledger = data.ledger.filter((e) => !project || (e.project_alloc[project] ?? 0) > 0).length;
     return {
-      bookkeeping: overdue ? { text: `${overdue} overdue`, alert: true } : ledger ? { text: String(ledger) } : undefined,
+      budget: overdue ? { text: `${overdue} overdue`, alert: true } : ledger ? { text: String(ledger) } : undefined,
       collaborators: people ? { text: String(people) } : undefined, // Contacts
       paperwork: (() => { const n = missingPaperwork(data, project, today).length; return n ? { text: `${n} missing`, alert: true } : undefined; })(),
       // Supplies: overdue gear first, else what's still to buy.
@@ -110,7 +110,7 @@ export function Sidebar() {
         {NAV.map((n, i) => (
           <div key={n.id}>
             {(i === 4 || i === NAV.length - 1) && <div className="nav-sep" />}
-            <button aria-current={sectionOf(screen)?.id === n.id ? "page" : undefined} onClick={() => setScreen(n.id)}>
+            <button className={n.tabs && sectionOf(screen)?.id === n.id ? "open" : undefined} aria-current={!n.tabs && screen === n.id ? "page" : undefined} aria-expanded={n.tabs ? sectionOf(screen)?.id === n.id : undefined} onClick={() => setScreen(n.id)}>
               <span>{n.label}</span>
               {n.phase ? (
                 <span className="later" title={`Planned for build phase ${n.phase}`}>soon</span>
@@ -118,6 +118,15 @@ export function Sidebar() {
                 <span className={`count${counts[n.id]!.alert ? " alert" : ""}`}>{counts[n.id]!.text}</span>
               ) : null}
             </button>
+            {n.tabs && sectionOf(screen)?.id === n.id && (
+              <div className="subnav" role="group" aria-label={n.label}>
+                {n.tabs.map((t) => (
+                  <button key={t.id} aria-current={screen === t.id ? "page" : undefined} onClick={() => setScreen(t.id)}>
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>

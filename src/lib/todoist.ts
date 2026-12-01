@@ -65,7 +65,7 @@ export function wantedTasks(data: VaultData, s: TodoistSettings, today: string, 
     for (const pay of Object.values(data.payments).flat()) {
       const proj = first(pay.project_alloc);
       if (pay.status !== "scheduled" || !proj) continue;
-      out.push({ key: `payment:${pay.id}`, project: proj, section: "Payments", content: `Pay ${pay.payee || pay.title}: ${money(pay.amount)}`, due: pay.due, description: `Many Produce · Bookkeeping → Payments · ${pay.title}` });
+      out.push({ key: `payment:${pay.id}`, project: proj, section: "Payments", content: `Pay ${pay.payee || pay.title}: ${money(pay.amount)}`, due: pay.due, description: `Many Produce · Money → Payments · ${pay.title}` });
     }
   }
   if (s.sync.paperwork) {

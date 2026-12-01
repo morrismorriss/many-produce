@@ -187,7 +187,7 @@ export function CampaignModal({ campaign, onClose }: { campaign: Campaign; onClo
       {c.type === "Fundraising" && (
         <details>
           <summary>Results: {r.amount ? money(r.amount) : "nothing linked yet"}{r.gifts ? ` from ${r.gifts} gifts` : ""}</summary>
-          <p className="small muted" style={{ margin: "6px 0" }}>Tick the Bookkeeping entries this campaign brought in, and the result fills itself in. {c.date && c.end_date ? "With nothing ticked, donations to the project between its dates count." : ""}</p>
+          <p className="small muted" style={{ margin: "6px 0" }}>Tick the transactions this campaign brought in, and the result fills itself in. {c.date && c.end_date ? "With nothing ticked, donations to the project between its dates count." : ""}</p>
           <div className="link-list">
             {income.map((e) => (
               <label key={e.id} className="small">

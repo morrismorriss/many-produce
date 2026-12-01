@@ -4,13 +4,15 @@ import { projectFeeRate } from "../lib/ledger";
 import type { BudgetLine, Confidence } from "../lib/types";
 import { fmtDate, round2, uid } from "../lib/util";
 import { useApp } from "../store";
-import { EditCell, Empty, Plus, Progress, ProjectTag, Tile, saveTextFile } from "../components/bits";
+import { EditCell, Empty, Modal, Plus, Progress, ProjectTag, Tile, printHtml, saveBinaryFile, saveTextFile } from "../components/bits";
+import { budgetPrintHtml, budgetSpreadsheetCSV, budgetToXlsx, type BudgetSection } from "../lib/budgetExport";
 import { Header } from "../components/Shell";
 import { CsvImportModal } from "../components/CsvImport";
 
 export function Budget() {
   const { data, project, money, saveBudget, newItemSignal } = useApp();
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const projects = data.projects.filter((p) => !project || p.slug === project);
 
   const per = useMemo(
@@ -50,13 +52,16 @@ export function Budget() {
   return (
     <>
       <Header
-        title="Bookkeeping"
+        title="Money"
         actions={
-          target ? (
-            <button className="btn primary" onClick={() => addLine("expense")}>
-              <Plus /> Budget line
-            </button>
-          ) : null
+          <>
+            <button className="btn" onClick={() => setExporting(true)} disabled={!exp.length && !inc.length}>Export budget</button>
+            {target && (
+              <button className="btn primary" onClick={() => addLine("expense")}>
+                <Plus /> Budget line
+              </button>
+            )}
+          </>
         }
       />
       <div className="content">
@@ -74,12 +79,6 @@ export function Budget() {
               <h2>Expenses</h2>
               <div className="spacer" />
               <button className="btn small" onClick={() => setImporting(true)}>Import CSV</button>
-              {target && (
-                <>
-                  <button className="btn small" onClick={() => saveTextFile(`${target}-budget.csv`, budgetToManyApplyCSV(data.budgets[target] ?? []), "text/csv")}>Export (Many Apply format)</button>
-                  <button className="btn small" onClick={() => saveTextFile(`${target}-budget-full.csv`, budgetToCSV(data.budgets[target] ?? []), "text/csv")}>Export full</button>
-                </>
-              )}
             </div>
             {exp.length ? (
               <div className="table-scroll"><table className="t">
@@ -136,7 +135,64 @@ export function Budget() {
         </div>
       </div>
       {importing && <CsvImportModal kind="budget" title="Import a budget" onClose={() => setImporting(false)} />}
+      {exporting && <ExportModal per={per} target={target} onClose={() => setExporting(false)} />}
     </>
+  );
+}
+
+type Per = { p: { slug: string; name: string; subtitle?: string }; exp: ExpenseRow[]; inc: IncomeRow[] }[];
+
+/** One place to get a budget out of the app, in whatever shape the reader needs. */
+function ExportModal({ per, target, onClose }: { per: Per; target: string; onClose: () => void }) {
+  const { data, money, today, toast } = useApp();
+  const sections: BudgetSection[] = per.map((x) => ({ name: x.p.name, subtitle: x.p.subtitle, exp: x.exp, inc: x.inc }));
+  const base = target || "all-projects";
+  const label = target ? per[0]?.p.name ?? target : "All projects";
+  const done = (what: string) => { toast(`${what} saved`); onClose(); };
+  const opts: { title: string; desc: string; run: () => Promise<void> | void }[] = [
+    {
+      title: "Excel spreadsheet (.xlsx)",
+      desc: "Opens in Excel, Google Sheets or Numbers, with totals that update as you edit. One sheet per project.",
+      run: async () => { await saveBinaryFile(`${base}-budget.xlsx`, budgetToXlsx(sections)); done("Spreadsheet"); },
+    },
+    {
+      title: "PDF / print",
+      desc: "A clean page to send to a funder, board or sponsor. Choose “Save as PDF” in the print dialog.",
+      run: () => { printHtml(`${label} budget`, budgetPrintHtml(`${label} budget`, sections, (n) => money(n), today)); onClose(); },
+    },
+    {
+      title: "CSV",
+      desc: "A plain table with totals, for any spreadsheet app or accountant.",
+      run: async () => { await saveTextFile(`${base}-budget.csv`, budgetSpreadsheetCSV(sections), "text/csv"); done("CSV"); },
+    },
+  ];
+  if (target) {
+    const lines = data.budgets[target] ?? [];
+    opts.push(
+      {
+        title: "For Many Apply",
+        desc: "The 7-column budget format Many Apply's grant budget builder reads.",
+        run: async () => { await saveTextFile(`${target}-budget-many-apply.csv`, budgetToManyApplyCSV(lines), "text/csv"); done("Many Apply budget"); },
+      },
+      {
+        title: "Backup CSV (every field)",
+        desc: "All fields, including expected dates and confidence. Can be imported back into Many Produce.",
+        run: async () => { await saveTextFile(`${target}-budget-full.csv`, budgetToCSV(lines), "text/csv"); done("Backup CSV"); },
+      },
+    );
+  }
+  return (
+    <Modal title={`Export budget · ${label}`} onClose={onClose}>
+      <div className="export-list">
+        {opts.map((o) => (
+          <button key={o.title} className="export-opt" onClick={() => void o.run()}>
+            <strong>{o.title}</strong>
+            <span className="small muted">{o.desc}</span>
+          </button>
+        ))}
+      </div>
+      {!target && <p className="small muted" style={{ marginTop: 10 }}>Exporting every project. Pick one project in the sidebar to export just that budget.</p>}
+    </Modal>
   );
 }
 

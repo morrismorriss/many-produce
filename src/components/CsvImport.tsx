@@ -12,7 +12,7 @@ const INTRO: Record<ImportKind, string> = {
   budget: "Bring in a budget from a spreadsheet or Many Apply's budget builder. Totals rows are left out. A line with the same category and name as one already in the budget is skipped, or updated if you tick the box.",
   payments: "Bring in a payment schedule: who gets paid, how much and when. Rows marked paid (or with a paid date) are imported as paid. Payments already here (same payee, amount and due date) are skipped.",
   events: "Bring in a rehearsal or production calendar. Times can be in one column (\"6–9:30pm\") or two. Names in the Called column are matched to collaborators, and locations to venues.",
-  shopping: "Bring in a shopping or supplies list. Items already on this project's list (same name) are skipped, or updated if you tick the box. Items marked as bought come in as \"Got it\" without a Bookkeeping entry.",
+  shopping: "Bring in a shopping or supplies list. Items already on this project's list (same name) are skipped, or updated if you tick the box. Items marked as bought come in as \"Got it\" without a transaction.",
   inventory: "Bring in a gear list, a rental order or a props and costumes inventory. Items already in the log (same name and serial) are skipped, or updated if you tick the box.",
 };
 
@@ -66,7 +66,7 @@ export function CsvImportModal({ kind, title, onClose }: { kind: ImportKind; tit
       plan.add.length ? `added ${count(plan.add.length)}` : "",
       plan.update.length ? `updated ${plan.update.length}` : "",
       plan.newPeople.length ? `added ${count(plan.newPeople.length, "new collaborator", "new collaborators")}` : "",
-      plan.entries.length ? `${count(plan.entries.length, "expense", "expenses")} in Bookkeeping` : "",
+      plan.entries.length ? `${count(plan.entries.length, "expense", "expenses")} in Transactions` : "",
       plan.duplicates ? `skipped ${plan.duplicates} already here` : "",
     ].filter(Boolean);
     toast(`Imported: ${bits.join(", ")}`, () => void undo());
@@ -127,7 +127,7 @@ export function CsvImportModal({ kind, title, onClose }: { kind: ImportKind; tit
             {kind !== "payments" && !(kind === "budget" && replace) && (
               <label className="small"><input type="checkbox" checked={update} onChange={(e) => setUpdate(e.target.checked)} /> Update {label.many} that are already here with the file&apos;s values</label>
             )}
-            {kind === "payments" && <label className="small"><input type="checkbox" checked={addPaidToLedger} onChange={(e) => setAddPaidToLedger(e.target.checked)} /> Add paid payments to Bookkeeping as expenses</label>}
+            {kind === "payments" && <label className="small"><input type="checkbox" checked={addPaidToLedger} onChange={(e) => setAddPaidToLedger(e.target.checked)} /> Add paid payments to Transactions as expenses</label>}
             {(kind === "events" || kind === "shopping") && <label className="small"><input type="checkbox" checked={addPeople} onChange={(e) => setAddPeople(e.target.checked)} /> Add names that aren&apos;t collaborators yet</label>}
           </div>
 
@@ -140,8 +140,8 @@ export function CsvImportModal({ kind, title, onClose }: { kind: ImportKind; tit
                 {plan.update.length > 0 && <> · <strong>{plan.update.length}</strong> updated</>}
                 {plan.duplicates > 0 && <> · {plan.duplicates} already here (skipped)</>}
                 {plan.newPeople.length > 0 && <> · {count(plan.newPeople.length, "new collaborator", "new collaborators")}: {plan.newPeople.map((p) => p.name).join(", ")}</>}
-                {plan.entries.length > 0 && <> · {count(plan.entries.length, "expense", "expenses")} added to Bookkeeping</>}
-                {plan.linked > 0 && <> · {plan.linked} matched to entries already in Bookkeeping</>}
+                {plan.entries.length > 0 && <> · {count(plan.entries.length, "expense", "expenses")} added to Transactions</>}
+                {plan.linked > 0 && <> · {plan.linked} matched to transactions already there</>}
               </p>
               {preview.length > 0 && (
                 <div className="grid-scroll">

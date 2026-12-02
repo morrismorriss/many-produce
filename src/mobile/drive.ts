@@ -1,7 +1,7 @@
 // Google Drive for the phone quick add, with the narrowest Drive permission
 // (drive.file): the page can only see the folder the person picks and the
 // files it creates itself. Nothing else in their Drive is visible to it.
-import { PHONE_DIR, SNAPSHOT_FILE, entryFileName, type PhoneItem } from "../lib/phone";
+import { LOOSE_PHONE_DIR, PHONE_DIR, SNAPSHOT_FILE, entryFileName, type PhoneItem } from "../lib/phone";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const FOLDER = "application/vnd.google-apps.folder";
@@ -84,7 +84,7 @@ export interface PickedFolder { id: string; name: string }
 
 export async function pickFolder(token: string): Promise<PickedFolder | null> {
   await loadScript("https://apis.google.com/js/api.js");
-  await new Promise<void>((ok) => window.gapi.load("picker", () => ok()));
+  await new Promise<void>((ok, fail) => window.gapi.load("picker", { callback: () => ok(), onerror: () => fail(new Error("Couldn't load Google's folder chooser.")), timeout: 20000, ontimeout: () => fail(new Error("Google's folder chooser took too long to load.")) }));
   const g = window.google;
   return new Promise((ok) => {
     const view = new g.picker.DocsView(g.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setMimeTypes(FOLDER);
@@ -94,9 +94,10 @@ export async function pickFolder(token: string): Promise<PickedFolder | null> {
       .setOAuthToken(token)
       .setDeveloperKey(config.apiKey)
       .setAppId(config.appId)
+      .setOrigin(window.location.origin)
       .setCallback((d: any) => {
-        if (d.action === g.picker.Action.PICKED) ok({ id: d.docs[0].id, name: d.docs[0].name });
-        else if (d.action === g.picker.Action.CANCEL) ok(null);
+        if (d.action === g.picker.Action.PICKED) { picker.dispose?.(); ok({ id: d.docs[0].id, name: d.docs[0].name }); }
+        else if (d.action === g.picker.Action.CANCEL) { picker.dispose?.(); ok(null); }
       })
       .build();
     picker.setVisible(true);
@@ -108,7 +109,16 @@ export async function pickFolder(token: string): Promise<PickedFolder | null> {
 export class AuthError extends Error {}
 
 async function call(token: string, url: string, init: RequestInit = {}): Promise<Response> {
-  const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25_000);
+  let r: Response;
+  try {
+    r = await fetch(url, { ...init, signal: ctl.signal, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
+  } catch (e) {
+    throw new Error(ctl.signal.aborted ? "Google Drive didn't answer in time. Check your connection and try again." : `Couldn't reach Google Drive (${String((e as Error).message ?? e)}).`);
+  } finally {
+    clearTimeout(timer);
+  }
   if (r.status === 401) throw new AuthError("Signed out");
   if (!r.ok) throw new Error(`Google Drive said ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r;
@@ -134,12 +144,44 @@ async function create(token: string, meta: Record<string, unknown>, body?: strin
 }
 
 export interface PhoneFolder { phoneId: string; snapshotId: string }
+export type Step = (what: string) => void;
 
-/** Find (or make) `phone/` and `phone/snapshot.json` inside the vault folder. */
-export async function openPhoneFolder(token: string, vaultId: string): Promise<PhoneFolder> {
-  const phoneId = (await findOne(token, vaultId, PHONE_DIR, true)) ?? (await create(token, { name: PHONE_DIR, mimeType: FOLDER, parents: [vaultId] }));
-  const snapshotId = (await findOne(token, phoneId, SNAPSHOT_FILE, false)) ?? (await create(token, { name: SNAPSHOT_FILE, mimeType: "application/json", parents: [phoneId] }, "{}"));
+async function withSnapshot(token: string, phoneId: string, step: Step): Promise<PhoneFolder> {
+  step("Looking for the snapshot file…");
+  let snapshotId = await findOne(token, phoneId, SNAPSHOT_FILE, false);
+  if (!snapshotId) {
+    step("Creating the snapshot file…");
+    snapshotId = await create(token, { name: SNAPSHOT_FILE, mimeType: "application/json", parents: [phoneId] }, "{}");
+  }
   return { phoneId, snapshotId };
+}
+
+/** Find (or make) `phone/` and `phone/snapshot.json` inside the vault folder the person picked. */
+export async function openPhoneFolder(token: string, vaultId: string, step: Step = () => undefined): Promise<PhoneFolder> {
+  step("Looking for the phone folder…");
+  let phoneId = await findOne(token, vaultId, PHONE_DIR, true);
+  if (!phoneId) {
+    step("Creating the phone folder…");
+    phoneId = await create(token, { name: PHONE_DIR, mimeType: FOLDER, parents: [vaultId] });
+  }
+  return withSnapshot(token, phoneId, step);
+}
+
+/**
+ * Setup without the folder chooser: make "Many Produce phone" in My Drive (or
+ * reuse the one made before). The person then moves it into their vault folder
+ * on the computer; moving keeps this page's access to it.
+ */
+export async function makeLooseFolder(token: string, step: Step = () => undefined): Promise<PhoneFolder> {
+  step("Looking for your phone folder…");
+  const query = `name = '${q(LOOSE_PHONE_DIR)}' and trashed = false and mimeType = '${FOLDER}'`;
+  const r = await call(token, `${API}/files?q=${encodeURIComponent(query)}&fields=files(id)&pageSize=1&spaces=drive`);
+  let phoneId: string | null = (await r.json()).files?.[0]?.id ?? null;
+  if (!phoneId) {
+    step("Creating your phone folder…");
+    phoneId = await create(token, { name: LOOSE_PHONE_DIR, mimeType: FOLDER });
+  }
+  return withSnapshot(token, phoneId!, step);
 }
 
 export async function readFile(token: string, id: string): Promise<string> {

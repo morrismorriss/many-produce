@@ -3,9 +3,9 @@
 // Items queue on the phone and send when there's a connection.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { filterLinks, groupLinks, hostOf } from "../lib/hub";
-import { parseSnapshot, type PhoneItem, type PhoneMoney, type PhoneSnapshot } from "../lib/phone";
+import { LOOSE_PHONE_DIR, parseSnapshot, type PhoneItem, type PhoneMoney, type PhoneSnapshot } from "../lib/phone";
 import { fmtDate, fmtMoney, todayISO, uid } from "../lib/util";
-import { AuthError, configured, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
+import { AuthError, configured, makeLooseFolder, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
 
 const K = { vault: "mp-phone:vault", phone: "mp-phone:folder", snap: "mp-phone:snapshot", queue: "mp-phone:queue", sent: "mp-phone:sent", last: "mp-phone:last" };
 const load = <T,>(k: string, d: T): T => { try { return (JSON.parse(localStorage.getItem(k) ?? "null") as T) ?? d; } catch { return d; } };
@@ -21,7 +21,7 @@ const safeUrl = (u: string) => {
 
 export function MobileApp() {
   const [token, setToken] = useState<string | null>(savedToken());
-  const [vault, setVault] = useState<PickedFolder | null>(load(K.vault, null));
+  const [vault, setVault] = useState<(PickedFolder & { loose?: boolean }) | null>(load(K.vault, null));
   const [folder, setFolder] = useState<PhoneFolder | null>(load(K.phone, null));
   const [snap, setSnap] = useState<PhoneSnapshot | null>(load(K.snap, null));
   const [queue, setQueue] = useState<PhoneItem[]>(load(K.queue, []));
@@ -90,10 +90,28 @@ export function MobileApp() {
     if (!token) return;
     setError(""); setBusy(true);
     try {
+      setStatus("Opening Google's folder chooser…");
       const v = await pickFolder(token);
       if (!v) return;
-      setStatus("Setting up…");
-      const f = await openPhoneFolder(token, v.id);
+      setStatus(`Picked "${v.name}". Setting up…`);
+      const f = await openPhoneFolder(token, v.id, setStatus);
+      setStatus("Done.");
+      store(K.vault, v); store(K.phone, f);
+      setVault(v); setFolder(f);
+      await refresh(token, f);
+      await flush(token, f);
+    } catch (e) {
+      if (e instanceof AuthError) lostToken(); else setError(String((e as Error).message ?? e));
+    } finally { setBusy(false); setStatus(""); }
+  };
+
+  /** Setup without the folder chooser: make "Many Produce phone" in My Drive. */
+  const makeLoose = async () => {
+    if (!token) return;
+    setError(""); setBusy(true);
+    try {
+      const f = await makeLooseFolder(token, setStatus);
+      const v = { id: f.phoneId, name: LOOSE_PHONE_DIR, loose: true };
       store(K.vault, v); store(K.phone, f);
       setVault(v); setFolder(f);
       await refresh(token, f);
@@ -146,8 +164,13 @@ export function MobileApp() {
           {!token ? (
             <button className="m-btn primary" disabled={busy} onClick={() => void doSignIn()}>Sign in with Google</button>
           ) : (
-            <button className="m-btn primary" disabled={busy} onClick={() => void choose()}>{status || "Choose your Many Produce folder"}</button>
+            <>
+              <button className="m-btn primary" disabled={busy} onClick={() => void choose()}>Choose your Many Produce folder</button>
+              <button className="m-btn" style={{ marginTop: 8, width: "100%" }} disabled={busy} onClick={() => void makeLoose()}>Can&apos;t choose it? Set up another way</button>
+            </>
           )}
+          {status && <p className="m-muted" role="status">{status}</p>}
+          {busy && <button className="m-link" onClick={() => { setBusy(false); setStatus(""); }}>Stuck? Start over</button>}
           {error && <p className="m-error">{error}</p>}
         </div>
       </Screen>
@@ -169,7 +192,12 @@ export function MobileApp() {
           {!token && <button className="m-btn small" disabled={busy} onClick={() => void doSignIn()}>Sign in</button>}
         </div>
       )}
-      {!snap && <p className="m-note">Open Many Produce on your computer once so this page gets your projects, categories and links. You can still add things now.</p>}
+      {vault.loose && !snap && (
+        <div className="m-note">
+          <strong>One more step, on your computer:</strong> in Google Drive (in Finder or File Explorer, or at drive.google.com), move the folder <strong>{LOOSE_PHONE_DIR}</strong> from My Drive into your Many Produce folder. Then open Many Produce. You can add things here now; they&apos;ll be picked up once it&apos;s moved.
+        </div>
+      )}
+      {!vault.loose && !snap && <p className="m-note">Open Many Produce on your computer once so this page gets your projects, categories and links. You can still add things now.</p>}
 
       <nav className="m-tabs" role="tablist">
         {(["add", "links", "todos"] as const).map((t) => (

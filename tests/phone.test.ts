@@ -109,3 +109,22 @@ describe("phone inbox on the desktop", () => {
     expect(await fs.read("phone/snapshot.json")).toBeNull();
   });
 });
+
+describe("phone folder made on the phone and moved into the vault", () => {
+  it("is picked up under its own name", async () => {
+    const { MemoryFS } = await import("../src/lib/fs");
+    const { sampleVault } = await import("../src/lib/seed");
+    const { loadVault } = await import("../src/lib/vault");
+    const { useStore } = await import("../src/store");
+    const fs = new MemoryFS({
+      ...sampleVault("2026-12-01"),
+      "Many Produce phone/snapshot.json": "{}",
+      "Many Produce phone/entry-x1.json": JSON.stringify({ v: 1, id: "x1", created: "2026-12-01T10:00:00Z", kind: "income", amount: 75, description: "Door sales" }),
+    });
+    useStore.getState().init(fs, await loadVault(fs));
+    await useStore.getState().syncPhone();
+    expect(useStore.getState().data.ledger.find((e) => e.id === "ph-x1")?.amount).toBe(75);
+    expect((await fs.list("Many Produce phone")).map((e) => e.name)).toEqual(["snapshot.json"]);
+    expect(parseSnapshot(await fs.read("Many Produce phone/snapshot.json"))?.projects.length).toBeGreaterThan(0);
+  });
+});

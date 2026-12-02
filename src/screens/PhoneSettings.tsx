@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PHONE_URL, SNAPSHOT_PATH, parseSnapshot } from "../lib/phone";
+import { PHONE_DIRS, PHONE_URL, SNAPSHOT_FILE, parseSnapshot } from "../lib/phone";
 import { useApp } from "../store";
 import { openExternal } from "../components/Support";
 
@@ -8,7 +8,13 @@ export function PhoneSettings() {
   const { fs, syncPhone } = useApp();
   const [connected, setConnected] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    void fs.read(SNAPSHOT_PATH).then((t) => setConnected(t === null ? null : parseSnapshot(t)?.updated ?? ""));
+    void (async () => {
+      for (const dir of PHONE_DIRS) {
+        const t = await fs.read(`${dir}/${SNAPSHOT_FILE}`);
+        if (t !== null) return setConnected(parseSnapshot(t)?.updated ?? "");
+      }
+      setConnected(null);
+    })();
   }, [fs]);
   return (
     <section className="card">

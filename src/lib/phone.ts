@@ -16,6 +16,10 @@ import { round2 } from "./util";
 /** Where the phone quick add is published (GitHub Pages). */
 export const PHONE_URL = "https://morrismorriss.github.io/many-produce/";
 export const PHONE_DIR = "phone";
+/** Made in My Drive when the folder chooser can't be used; the person moves it into the vault. */
+export const LOOSE_PHONE_DIR = "Many Produce phone";
+/** Folders in the vault the desktop app checks for phone items. */
+export const PHONE_DIRS = [PHONE_DIR, LOOSE_PHONE_DIR];
 export const SNAPSHOT_FILE = "snapshot.json";
 export const SNAPSHOT_PATH = `${PHONE_DIR}/${SNAPSHOT_FILE}`;
 export const ENTRY_PREFIX = "entry-";

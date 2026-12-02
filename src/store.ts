@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import type { VaultFS } from "./lib/fs";
 import { removeWithFees, upsertWithFees } from "./lib/ledger";
-import { PHONE_DIR, SNAPSHOT_FILE, SNAPSHOT_PATH, buildSnapshot, isEntryFile, parsePhoneItem, parseSnapshot, planPhoneImport, type PhoneItem } from "./lib/phone";
+import { PHONE_DIRS, SNAPSHOT_FILE, buildSnapshot, isEntryFile, parsePhoneItem, parseSnapshot, planPhoneImport, type PhoneItem } from "./lib/phone";
 import { ledgerEntryForPayment } from "./lib/payments";
 import { newDocPath, paymentsForSchedule } from "./lib/paperwork";
 import { EMPTY_STATE, deleteAllTasks, desktopApi, runSync, wantedTasks, type SyncState } from "./lib/todoist";
@@ -563,14 +563,21 @@ export const useStore = create<State>()((set, get) => {
       if (!fs || phoneBusy) return;
       phoneBusy = true;
       try {
-        const files = (await fs.list(PHONE_DIR).catch(() => [])).filter((e) => !e.is_dir);
-        if (!files.length) return; // no phone set up for this vault
-        const names = files.filter((e) => isEntryFile(e.name)).map((e) => `${PHONE_DIR}/${e.name}`);
+        // A phone folder is either phone/ (set up with the folder chooser) or
+        // "Many Produce phone/" (made on the phone and moved into the vault).
+        const dirs: { dir: string; files: string[] }[] = [];
+        for (const dir of PHONE_DIRS) {
+          const files = (await fs.list(dir).catch(() => [])).filter((e) => !e.is_dir).map((e) => e.name);
+          if (files.length) dirs.push({ dir, files });
+        }
+        if (!dirs.length) return; // no phone set up for this vault
         const items: PhoneItem[] = [];
         const done: string[] = [];
-        for (const path of names) {
-          const item = parsePhoneItem((await fs.read(path)) ?? "");
-          if (item) { items.push(item); done.push(path); }
+        for (const { dir, files } of dirs) {
+          for (const name of files.filter(isEntryFile)) {
+            const item = parsePhoneItem((await fs.read(`${dir}/${name}`)) ?? "");
+            if (item) { items.push(item); done.push(`${dir}/${name}`); }
+          }
         }
         if (items.length) {
           const d = get().data;
@@ -587,11 +594,13 @@ export const useStore = create<State>()((set, get) => {
           if (n) get().toast(`Added ${n} item${n === 1 ? "" : "s"} from your phone`);
         }
         // Only update a snapshot the phone created; Google won't let the phone read one we create.
-        if (files.some((e) => e.name === SNAPSHOT_FILE)) {
-          const snap = buildSnapshot(get().data);
-          const old = parseSnapshot(await fs.read(SNAPSHOT_PATH));
+        const snap = buildSnapshot(get().data);
+        for (const { dir, files } of dirs) {
+          if (!files.includes(SNAPSHOT_FILE)) continue;
+          const path = `${dir}/${SNAPSHOT_FILE}`;
+          const old = parseSnapshot(await fs.read(path));
           if (!old || JSON.stringify({ ...old, updated: undefined }) !== JSON.stringify({ ...snap, updated: undefined })) {
-            await fs.write(SNAPSHOT_PATH, JSON.stringify({ ...snap, updated: new Date().toISOString() }, null, 2));
+            await fs.write(path, JSON.stringify({ ...snap, updated: new Date().toISOString() }, null, 2));
           }
         }
       } catch (e) {

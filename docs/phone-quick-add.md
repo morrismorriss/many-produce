@@ -20,6 +20,11 @@ browser and talks straight to your own Google Drive.
 4. Add things on the go. They show up in the desktop app within a minute or
    so of Google Drive syncing (or the next time you open it).
 
+If the folder chooser won't work on your phone, tap **Can't choose it? Set up
+another way**. The page makes a folder called **Many Produce phone** in My
+Drive; move it into your Many Produce folder once on your computer (moving it
+keeps the page's access), and the desktop app picks things up from there.
+
 Tip: in Safari use **Share → Add to Home Screen**, in Chrome **⋮ → Add to Home
 screen**, so it opens like an app.
 

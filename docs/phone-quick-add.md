@@ -73,7 +73,9 @@ Pages. It needs a free Google Cloud project for sign-in.
 ### 2. GitHub
 
 1. Repo **Settings → Pages → Source: GitHub Actions**.
-2. Repo **Settings → Secrets and variables → Actions → Variables**, add:
+2. The published page's Google IDs are already in `src/mobile/drive.ts`. If you
+   fork the repo, use your own: either edit those defaults, or add repo
+   variables (**Settings → Secrets and variables → Actions → Variables**):
    - `GOOGLE_CLIENT_ID`: the client ID
    - `GOOGLE_API_KEY`: the API key
    - `GOOGLE_APP_ID`: the project number

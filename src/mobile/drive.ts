@@ -8,10 +8,18 @@ const FOLDER = "application/vnd.google-apps.folder";
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 
+// The published page's Google project. These are public by design (they're in
+// the page anyway); Google only accepts them from the addresses allowed in the
+// Cloud console. A fork can set its own with the VITE_GOOGLE_* variables.
+const DEFAULTS = {
+  clientId: "908053517750-9lpol16j24af9ja9sdec6an7gnf35u4j.apps.googleusercontent.com",
+  apiKey: "AIzaSyA6YPrBMo8WfqOVVtNz_8Qfqxdtrlz-WbA",
+  appId: "908053517750", // Cloud project number, for the folder picker
+};
 export const config = {
-  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined,
-  apiKey: import.meta.env.VITE_GOOGLE_API_KEY as string | undefined,
-  appId: import.meta.env.VITE_GOOGLE_APP_ID as string | undefined, // Cloud project number, for the folder picker
+  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || DEFAULTS.clientId,
+  apiKey: import.meta.env.VITE_GOOGLE_API_KEY || DEFAULTS.apiKey,
+  appId: import.meta.env.VITE_GOOGLE_APP_ID || DEFAULTS.appId,
 };
 export const configured = () => !!(config.clientId && config.apiKey && config.appId);
 

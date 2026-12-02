@@ -111,10 +111,15 @@ export function MobileApp() {
   };
 
   const forget = () => {
-    if (!confirm("Disconnect this phone? Items waiting to send will be kept.")) return;
+    const waiting = load<PhoneItem[]>(K.queue, []).length;
+    const msg = waiting
+      ? `Sign out and clear Many Produce from this phone? ${waiting} item${waiting > 1 ? "s" : ""} not sent yet will be deleted too.`
+      : "Sign out and clear Many Produce from this phone?";
+    if (!confirm(msg)) return;
     signOut();
-    for (const k of [K.vault, K.phone, K.snap]) store(k, null);
-    setToken(null); setVault(null); setFolder(null); setSnap(null);
+    // Leave nothing behind on a shared or borrowed phone.
+    for (const k of Object.values(K)) store(k, null);
+    setToken(null); setVault(null); setFolder(null); setSnap(null); setQueue([]); setSent([]);
   };
 
   if (!configured()) {

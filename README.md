@@ -38,7 +38,7 @@ Everything in the spec's ten build phases is built.
 
 ### Phone quick add
 
-A small web page for your phone: sign in with Google, then add income and expenses to the ledger, see and add links (with their notes), and add or tick off to-dos. Keep your vault in Google Drive and everything you add lands in it; the desktop app picks it up within a minute. There's no server and no Many Produce account, and the page can only see the folder you choose. See [docs/phone-quick-add.md](docs/phone-quick-add.md) for how to use and host it (`npm run phone:dev` / `npm run phone:build`).
+A small web page for your phone: sign in with Google, then add income and expenses to the ledger, check the budget overview, see and add links (with their notes), and add or tick off to-dos. Keep your vault in Google Drive and everything you add lands in it; the desktop app picks it up within a minute. There's no server and no Many Produce account, and the page can only see the folder you choose. See [docs/phone-quick-add.md](docs/phone-quick-add.md) for how to use and host it (`npm run phone:dev` / `npm run phone:build`).
 
 ### Importing from spreadsheets
 

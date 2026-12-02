@@ -1,7 +1,8 @@
 # Phone quick add
 
 A small web page for your phone. Sign in with Google, then add income and
-expenses to the ledger, see and add links (with their notes), and add or tick
+expenses to the ledger, check how each budget is doing (totals, every line's
+spending against its budget, income raised against goals), see and add links (with their notes), and add or tick
 off to-dos. Everything lands in your Many Produce folder in Google Drive, and
 the desktop app picks it up.
 

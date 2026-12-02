@@ -12,6 +12,7 @@
 // app only ever updates it, never creates it.
 import type { HubLink, HubTodo, LedgerEntry, VaultData } from "./types";
 import { round2 } from "./util";
+import { expenseActuals, incomeActuals, summarize } from "./budget";
 
 /** Where the phone quick add is published (GitHub Pages). */
 export const PHONE_URL = "https://morrismorriss.github.io/many-produce/";
@@ -53,6 +54,19 @@ export interface PhoneSnapshot {
   money_sources: string[];
   links: HubLink[];
   todos: HubTodo[]; // open ones only
+  /** Budget overview per open project (missing from snapshots made by 0.4.0). */
+  budgets?: PhoneBudget[];
+}
+
+export interface PhoneBudget {
+  project: string; // slug
+  total: number;
+  paid: number;
+  still_to_pay: number;
+  income_raised: number; // net of sponsor fees
+  income_goal: number; // net of sponsor fees
+  expenses: { item: string; category: string; budgeted: number; paid: number }[];
+  income: { item: string; category: string; goal: number; raised: number; confidence: string; expected: string; in_kind: boolean }[];
 }
 
 export const entryFileName = (id: string) => `${ENTRY_PREFIX}${id}.json`;
@@ -138,7 +152,19 @@ export function planPhoneImport(items: PhoneItem[], data: Pick<VaultData, "ledge
 }
 
 /** What the phone needs to show: projects, categories, sources, links and open to-dos. */
-export function buildSnapshot(d: Pick<VaultData, "projects" | "settings" | "links" | "todos">): Omit<PhoneSnapshot, "updated"> {
+export function buildSnapshot(d: Pick<VaultData, "projects" | "settings" | "links" | "todos" | "budgets" | "ledger" | "sponsors">): Omit<PhoneSnapshot, "updated"> {
+  const open = d.projects.filter((p) => p.status !== "closed");
+  const budgets: PhoneBudget[] = open.map((p) => {
+    const lines = d.budgets[p.slug] ?? [];
+    const exp = expenseActuals(lines, d.ledger, p.slug);
+    const inc = incomeActuals(lines, d.ledger, p, d.sponsors);
+    const s = summarize(exp, inc);
+    return {
+      project: p.slug, total: s.total, paid: s.paid, still_to_pay: s.stillToPay, income_raised: s.incomeRaised, income_goal: s.incomeProjected,
+      expenses: exp.map((r) => ({ item: r.line.line_item, category: r.line.category, budgeted: r.line.amount, paid: r.paid })),
+      income: inc.map((r) => ({ item: r.line.line_item, category: r.line.category, goal: r.goalNet, raised: r.raisedNet, confidence: r.line.confidence, expected: r.line.expected_date, in_kind: r.line.type === "in-kind" })),
+    };
+  });
   return {
     v: 1,
     currency: d.settings.currency,
@@ -149,6 +175,7 @@ export function buildSnapshot(d: Pick<VaultData, "projects" | "settings" | "link
     money_sources: d.settings.money_sources.map((s) => s.name),
     links: d.links,
     todos: d.todos.filter((t) => !t.done),
+    budgets,
   };
 }
 

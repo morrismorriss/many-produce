@@ -165,11 +165,11 @@ function Frame({ onSwitchVault }: { onSwitchVault: () => void }) {
     return () => { clearInterval(every); un?.(); };
   }, [fs, reload, syncPhone]);
   // Keep the phone's copy of links, to-dos and categories fresh.
-  const { links, todos, projects, settings } = useApp().data;
+  const { links, todos, projects, settings, budgets, ledger, sponsors } = useApp().data;
   useEffect(() => {
     const t = setTimeout(() => void syncPhone(), 1500);
     return () => clearTimeout(t);
-  }, [links, todos, projects, settings, syncPhone]);
+  }, [links, todos, projects, settings, budgets, ledger, sponsors, syncPhone]);
   const [sidebar, setSidebar] = useState(true);
   const [palette, setPalette] = useState(false);
   useTheme();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { budgetFromCSV } from "../src/lib/budget";
 import { buildSnapshot, isEntryFile, parsePhoneItem, parseSnapshot, planPhoneImport, type PhoneItem } from "../src/lib/phone";
 import { DEFAULT_SETTINGS, type LedgerEntry, type Project } from "../src/lib/types";
 
@@ -56,7 +57,17 @@ describe("phone quick add", () => {
   });
 
   it("builds a snapshot without closed projects or finished to-dos", () => {
-    const snap = buildSnapshot({ projects, settings, links: [], todos: [{ id: "a", text: "x", done: true, project: "", due: "", created: "", done_date: "" }, { id: "b", text: "y", done: false, project: "", due: "", created: "", done_date: "" }] });
+    const budgets = { hamlet: budgetFromCSV("category,type,line_item,quantity,rate,amount,notes\nProps,expense,Swords,1,300,300,\nDonations,income,Crowdfunding,1,1000,1000,\n") };
+    const ledger = [
+      { id: "e1", date: "2026-11-01", kind: "expense", amount: 120, category: "Props", project_alloc: { hamlet: 1 }, tags: [], source: "" },
+      { id: "i1", date: "2026-11-02", kind: "income", amount: 400, category: "Donations", project_alloc: { hamlet: 1 }, tags: [], source: "" },
+    ] as unknown as LedgerEntry[];
+    const snap = buildSnapshot({ projects, settings, links: [], budgets, ledger, sponsors: [], todos: [{ id: "a", text: "x", done: true, project: "", due: "", created: "", done_date: "" }, { id: "b", text: "y", done: false, project: "", due: "", created: "", done_date: "" }] });
+    expect(snap.budgets).toEqual([{
+      project: "hamlet", total: 300, paid: 120, still_to_pay: 180, income_raised: 400, income_goal: 1000,
+      expenses: [{ item: "Swords", category: "Props", budgeted: 300, paid: 120 }],
+      income: [{ item: "Crowdfunding", category: "Donations", goal: 1000, raised: 400, confidence: "", expected: "", in_kind: false }],
+    }]);
     expect(snap.projects.map((p) => p.slug)).toEqual(["hamlet"]);
     expect(snap.todos.map((t) => t.id)).toEqual(["b"]);
     expect(parseSnapshot(JSON.stringify({ ...snap, updated: "now" }))?.projects).toHaveLength(1);

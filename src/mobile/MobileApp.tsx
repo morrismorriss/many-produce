@@ -3,7 +3,7 @@
 // Items queue on the phone and send when there's a connection.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { filterLinks, groupLinks, hostOf } from "../lib/hub";
-import { LOOSE_PHONE_DIR, parseSnapshot, type PhoneItem, type PhoneMoney, type PhoneSnapshot } from "../lib/phone";
+import { LOOSE_PHONE_DIR, parseSnapshot, type PhoneBudget, type PhoneItem, type PhoneMoney, type PhoneSnapshot } from "../lib/phone";
 import { fmtDate, fmtMoney, todayISO, uid } from "../lib/util";
 import { AuthError, configured, makeLooseFolder, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
 
@@ -11,7 +11,7 @@ const K = { vault: "mp-phone:vault", phone: "mp-phone:folder", snap: "mp-phone:s
 const load = <T,>(k: string, d: T): T => { try { return (JSON.parse(localStorage.getItem(k) ?? "null") as T) ?? d; } catch { return d; } };
 const store = (k: string, v: unknown) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* full or blocked */ } };
 
-type Tab = "add" | "links" | "todos";
+type Tab = "add" | "budget" | "links" | "todos";
 interface Last { project: string; expenseSource: string; incomeSource: string }
 
 const safeUrl = (u: string) => {
@@ -200,14 +200,15 @@ export function MobileApp() {
       {!vault.loose && !snap && <p className="m-note">Open Many Produce on your computer once so this page gets your projects, categories and links. You can still add things now.</p>}
 
       <nav className="m-tabs" role="tablist">
-        {(["add", "links", "todos"] as const).map((t) => (
+        {(["add", "budget", "links", "todos"] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {t === "add" ? "Add money" : t === "links" ? "Links" : "To-dos"}
+            {{ add: "Add", budget: "Budget", links: "Links", todos: "To-dos" }[t]}
           </button>
         ))}
       </nav>
 
       {tab === "add" && <MoneyForm snap={snap} onAdd={add} />}
+      {tab === "budget" && <BudgetView snap={snap} />}
       {tab === "links" && <Links snap={snap} pending={queue} onAdd={add} />}
       {tab === "todos" && <Todos snap={snap} pending={[...queue, ...sent]} onAdd={add} />}
 
@@ -426,6 +427,99 @@ function Todos({ snap, pending, onAdd }: { snap: PhoneSnapshot | null; pending: 
           </ul>
         ) : <p className="m-muted">Nothing on the list.</p>}
       </section>
+    </>
+  );
+}
+
+const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
+
+function Bar({ value, max, blue }: { value: number; max: number; blue?: boolean }) {
+  const over = !blue && value > max + 0.005;
+  const w = max > 0 ? Math.min(100, (value / max) * 100) : value > 0 ? 100 : 0;
+  return (
+    <div className="m-bar" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
+      <span className={blue ? "blue" : over ? "over" : ""} style={{ width: `${w}%` }} />
+    </div>
+  );
+}
+
+/** How the budget is doing: totals, then each line, for one project or all of them. */
+function BudgetView({ snap }: { snap: PhoneSnapshot | null }) {
+  const projects = snap?.projects ?? [];
+  const budgets = snap?.budgets;
+  const [slug, setSlug] = useState<string>(load<Last>(K.last, { project: "", expenseSource: "", incomeSource: "" }).project || snap?.last_project || "");
+  if (!snap) return <p className="m-muted">Your budget shows up here once Many Produce has opened on your computer.</p>;
+  if (!budgets) return <p className="m-note">To see budgets here, update Many Produce on your computer to the latest version and open it once.</p>;
+  const money = (n: number) => fmtMoney(n, snap.currency);
+  const picked = budgets.filter((b) => !slug || b.project === slug);
+  const sum = (k: "total" | "paid" | "still_to_pay" | "income_raised" | "income_goal") => picked.reduce((a, b) => a + b[k], 0);
+  const one: PhoneBudget | undefined = slug ? picked[0] : undefined;
+  const name = (s: string) => projects.find((p) => p.slug === s)?.name ?? s;
+  const total = sum("total"), paid = sum("paid"), still = sum("still_to_pay"), raised = sum("income_raised"), goal = sum("income_goal");
+  const over = picked.flatMap((b) => b.expenses.filter((e) => e.paid > e.budgeted + 0.005).map((e) => ({ ...e, project: b.project })));
+  return (
+    <>
+      <label className="m-select">
+        <span className="sr-only">Project</span>
+        <select value={slug} onChange={(e) => setSlug(e.target.value)}>
+          <option value="">All projects</option>
+          {projects.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+        </select>
+      </label>
+
+      <section className="m-tiles">
+        <div><small>Total budget</small><strong>{money(total)}</strong></div>
+        <div><small>Paid so far</small><strong>{money(paid)}</strong><small>{pct(paid, total)}% of budget</small></div>
+        <div><small>Still to pay</small><strong>{money(still)}</strong></div>
+        <div><small>Income raised</small><strong className="in">{money(raised)}</strong><small>of {money(goal)}</small></div>
+      </section>
+
+      <section className="m-card">
+        <div className="m-split"><span>Spent</span><span>{money(paid)} of {money(total)}</span></div>
+        <Bar value={paid} max={total} />
+        <div className="m-split" style={{ marginTop: 10 }}><span>Raised</span><span>{money(raised)} of {money(goal)}</span></div>
+        <Bar value={raised} max={goal} blue />
+        <p className={`m-gap ${goal - total < 0 ? "neg" : ""}`}>
+          {goal - total < 0 ? `Income goal is ${money(total - goal)} short of the budget` : `Income goal covers the budget${goal - total > 0 ? ` with ${money(goal - total)} to spare` : ""}`}
+        </p>
+        {over.length > 0 && (
+          <p className="m-warn">Over budget: {over.map((e) => `${e.item || e.category}${slug ? "" : ` (${name(e.project)})`} by ${money(e.paid - e.budgeted)}`).join("; ")}</p>
+        )}
+      </section>
+
+      {(one ? [one] : picked).filter((b) => b.expenses.length || b.income.length).map((b) => (
+        <div key={b.project} className="m-budget-project">
+          {!one && <h2 className="m-proj">{name(b.project)}</h2>}
+          {b.expenses.length > 0 && (
+            <section className="m-card">
+              <h3>Expenses</h3>
+              <ul className="m-list m-lines">
+                {b.expenses.map((e, i) => (
+                  <li key={i}>
+                    <div className="m-split"><span className="m-grow">{e.item || e.category}{e.item && e.item !== e.category && <small>{e.category}</small>}</span><span className={e.paid > e.budgeted + 0.005 ? "neg" : ""}>{money(e.paid)} <small>of {money(e.budgeted)}</small></span></div>
+                    <Bar value={e.paid} max={e.budgeted} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {b.income.length > 0 && (
+            <section className="m-card">
+              <h3>Income</h3>
+              <ul className="m-list m-lines">
+                {b.income.map((e, i) => (
+                  <li key={i}>
+                    <div className="m-split"><span className="m-grow">{e.item}<small>{[e.in_kind ? "In-kind" : e.category, e.confidence, e.expected && `expected ${fmtDate(e.expected)}`].filter(Boolean).join(" · ")}</small></span><span className="in">{money(e.raised)} <small>of {money(e.goal)}</small></span></div>
+                    <Bar value={e.raised} max={e.goal} blue />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      ))}
+      {!picked.some((b) => b.expenses.length || b.income.length) && <p className="m-muted">No budget lines yet. Add them in Money → Budget on your computer.</p>}
+      <p className="m-muted small">As of {new Date(snap.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Things added on this phone count once your computer has picked them up.</p>
     </>
   );
 }

@@ -41,3 +41,23 @@ export function toCSV(columns: readonly string[], rows: Record<string, unknown>[
     ) + "\n"
   );
 }
+
+const NUMBER = /^[-+]?(\d[\d,]*)?(\.\d+)?%?$/;
+
+/**
+ * Make an exported CSV safe to open in Excel, Google Sheets or Numbers: a
+ * cell starting with = + - @ (or a tab / carriage return) would otherwise run
+ * as a formula, which a bank description, a shared vault or a phone entry
+ * could abuse. Those cells get a leading apostrophe (spreadsheets hide it).
+ * Plain numbers like -500 are left alone. Only for exports, never for the
+ * vault's own files.
+ */
+export function spreadsheetSafeCSV(text: string): string {
+  const parsed = Papa.parse<string[]>(text, { header: false, skipEmptyLines: false });
+  const rows = parsed.data.map((row) =>
+    row.map((cell) => (typeof cell === "string" && /^[=+\-@\t\r]/.test(cell) && !NUMBER.test(cell.trim()) ? `'${cell}` : cell)),
+  );
+  // Papa adds an empty last row for a trailing newline; keep the file's shape.
+  if (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === "") rows.pop();
+  return Papa.unparse(rows, { newline: "\n" }) + (text.endsWith("\n") ? "\n" : "");
+}

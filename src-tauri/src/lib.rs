@@ -188,10 +188,32 @@ async fn export_file_base64(app: tauri::AppHandle, name: String, data: String) -
     Ok(true)
 }
 
+/// File types "Open" may hand to the default app: documents, images and
+/// text. Never programs or scripts, so a file planted in a shared vault (or a
+/// document whose file name was edited) can't run code when clicked.
+const OPENABLE: &[&str] = &[
+    "pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "tif", "tiff", "bmp",
+    "md", "txt", "csv", "tsv", "rtf", "doc", "docx", "odt", "xls", "xlsx", "ods", "ppt", "pptx", "odp",
+    "pages", "numbers", "key", "fdx", "fountain", "mp3", "wav", "m4a", "aiff", "mp4", "mov", "m4v",
+];
+
+fn openable(p: &Path) -> bool {
+    p.extension()
+        .and_then(|e| e.to_str())
+        .map(|e| OPENABLE.contains(&e.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
+}
+
 /// Open a vault file in the user's default app (e.g. a signed PDF).
 #[tauri::command]
 fn vault_open_file(state: tauri::State<VaultState>, path: String) -> Result<(), String> {
     let p = resolve(&root(&state)?, &path)?;
+    if !openable(&p) {
+        return Err("For safety, Many Produce only opens documents, images and text files. Open this one from your file manager.".into());
+    }
+    if !p.is_file() {
+        return Err("That file isn't in the vault.".into());
+    }
     tauri_plugin_opener::open_path(p, None::<&str>).map_err(|e| e.to_string())
 }
 
@@ -564,6 +586,16 @@ mod tests {
             assert_eq!(super::unb64(&super::b64(s)).unwrap(), s);
         }
         assert_eq!(super::b64(b"Many"), "TWFueQ==");
+    }
+
+    #[test]
+    fn only_documents_open() {
+        for ok in ["paperwork/contract.pdf", "receipts/a.JPG", "templates/w9.md", "x/budget.xlsx"] {
+            assert!(super::openable(Path::new(ok)), "{ok}");
+        }
+        for bad in ["evil.command", "a.app", "run.sh", "x.exe", "x.bat", "x.js", "x.lnk", "x.desktop", "x.scpt", "x.pdf.exe", "noext", "x.html", "x.svg"] {
+            assert!(!super::openable(Path::new(bad)), "{bad}");
+        }
     }
 
     #[test]

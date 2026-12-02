@@ -1,3 +1,4 @@
+import { spreadsheetSafeCSV } from "../lib/files";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Alloc } from "../lib/types";
 import { useApp } from "../store";
@@ -163,6 +164,8 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 
 /** Save a text file: desktop uses a save dialog; browser downloads. */
 export async function saveTextFile(name: string, text: string, mime = "text/plain") {
+  // Exported spreadsheets can't carry formulas that run when opened.
+  if (/\.csv$/i.test(name) || mime === "text/csv") text = spreadsheetSafeCSV(text);
   if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
     // The save dialog is shown by the Rust side, so the web view never picks a path.
     const { invoke } = await import("@tauri-apps/api/core");

@@ -70,6 +70,8 @@ export interface PhoneBudget {
 }
 
 export const entryFileName = (id: string) => `${ENTRY_PREFIX}${id}.json`;
+/** snapshot.json, or a copy Drive made such as "snapshot (1).json". */
+export const isSnapshotFile = (name: string) => /^snapshot(\s*\(\d+\))?\.json$/.test(name);
 export const isEntryFile = (name: string) => name.startsWith(ENTRY_PREFIX) && name.endsWith(".json");
 
 const str = (x: unknown, max = 500) => (typeof x === "string" ? x.trim().slice(0, max) : "");

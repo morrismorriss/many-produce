@@ -443,6 +443,22 @@ fn vault_write(state: tauri::State<VaultState>, path: String, contents: String) 
     fs::rename(&tmp, &p).map_err(|e| e.to_string())
 }
 
+/// Overwrite a file that already exists without replacing it, so sync
+/// clients (Google Drive for desktop) see an edit to the same file instead of
+/// a new one. Used for the phone snapshot, which the phone can only read as
+/// long as it stays the file the phone created.
+#[tauri::command]
+fn vault_write_in_place(state: tauri::State<VaultState>, path: String, contents: String) -> Result<(), String> {
+    use std::io::Write;
+    let p = resolve(&root(&state)?, &path)?;
+    if !p.is_file() {
+        return Err("Only existing files can be updated in place".into());
+    }
+    let mut f = fs::OpenOptions::new().write(true).truncate(true).open(&p).map_err(|e| e.to_string())?;
+    f.write_all(contents.as_bytes()).map_err(|e| e.to_string())?;
+    f.sync_all().map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn vault_list(state: tauri::State<VaultState>, path: String) -> Result<Vec<Entry>, String> {
     let p = resolve(&root(&state)?, &path)?;
@@ -566,6 +582,7 @@ pub fn run() {
             todoist_request,
             vault_read,
             vault_write,
+            vault_write_in_place,
             vault_list,
             vault_trash,
             vault_import_pick,

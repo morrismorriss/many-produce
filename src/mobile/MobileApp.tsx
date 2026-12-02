@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { filterLinks, groupLinks, hostOf } from "../lib/hub";
 import { LOOSE_PHONE_DIR, parseSnapshot, type PhoneBudget, type PhoneItem, type PhoneMoney, type PhoneSnapshot } from "../lib/phone";
 import { fmtDate, fmtMoney, todayISO, uid } from "../lib/util";
-import { AuthError, configured, makeLooseFolder, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
+import { AuthError, configured, fileInfo, makeLooseFolder, newSnapshot, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
 
 const K = { vault: "mp-phone:vault", phone: "mp-phone:folder", snap: "mp-phone:snapshot", queue: "mp-phone:queue", sent: "mp-phone:sent", last: "mp-phone:last" };
 const load = <T,>(k: string, d: T): T => { try { return (JSON.parse(localStorage.getItem(k) ?? "null") as T) ?? d; } catch { return d; } };
@@ -56,13 +56,24 @@ export function MobileApp() {
     setError("");
   }, [token, folder]);
 
+  const [sync, setSync] = useState<{ checked: string; problem: string }>({ checked: "", problem: "" });
   const refresh = useCallback(async (tok = token, f = folder) => {
     if (!tok || !f) return;
     try {
-      const s = parseSnapshot(await readFile(tok, f.snapshotId));
+      let current = f;
+      const info = await fileInfo(tok, f.snapshotId);
+      if (!info || info.trashed) {
+        // The computer's sync replaced or removed the file this page can read: make a new one.
+        current = { ...f, snapshotId: await newSnapshot(tok, f.phoneId) };
+        store(K.phone, current);
+        setFolder(current);
+      }
+      const s = parseSnapshot(await readFile(tok, current.snapshotId));
       if (s) { setSnap(s); store(K.snap, s); }
+      setSync({ checked: new Date().toISOString(), problem: "" });
     } catch (e) {
       if (e instanceof AuthError) lostToken();
+      else setSync({ checked: new Date().toISOString(), problem: String((e as Error).message ?? e) });
     }
   }, [token, folder]);
 
@@ -198,6 +209,7 @@ export function MobileApp() {
         </div>
       )}
       {!vault.loose && !snap && <p className="m-note">Open Many Produce on your computer once so this page gets your projects, categories and links. You can still add things now.</p>}
+      <SyncLine snap={snap} sync={sync} onCheck={() => void refresh()} />
 
       <nav className="m-tabs" role="tablist">
         {(["add", "budget", "links", "todos"] as const).map((t) => (
@@ -521,5 +533,20 @@ function BudgetView({ snap }: { snap: PhoneSnapshot | null }) {
       {!picked.some((b) => b.expenses.length || b.income.length) && <p className="m-muted">No budget lines yet. Add them in Money → Budget on your computer.</p>}
       <p className="m-muted small">As of {new Date(snap.updated).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Things added on this phone count once your computer has picked them up.</p>
     </>
+  );
+}
+
+/** When the computer last sent projects, budgets and links, with a way to check again. */
+function SyncLine({ snap, sync, onCheck }: { snap: PhoneSnapshot | null; sync: { checked: string; problem: string }; onCheck: () => void }) {
+  const when = (iso: string) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="m-sync">
+      <span>
+        {sync.problem
+          ? <span className="m-error">Couldn&apos;t check: {sync.problem}</span>
+          : snap ? <>Computer last updated this {when(snap.updated)}</> : sync.checked ? "Nothing from your computer yet" : "Checking…"}
+      </span>
+      <button className="m-link" onClick={onCheck}>Check again</button>
+    </div>
   );
 }

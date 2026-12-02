@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import type { VaultFS } from "./lib/fs";
 import { removeWithFees, upsertWithFees } from "./lib/ledger";
-import { PHONE_DIRS, SNAPSHOT_FILE, buildSnapshot, isEntryFile, parsePhoneItem, parseSnapshot, planPhoneImport, type PhoneItem } from "./lib/phone";
+import { PHONE_DIRS, buildSnapshot, isSnapshotFile, isEntryFile, parsePhoneItem, parseSnapshot, planPhoneImport, type PhoneItem } from "./lib/phone";
 import { ledgerEntryForPayment } from "./lib/payments";
 import { newDocPath, paymentsForSchedule } from "./lib/paperwork";
 import { EMPTY_STATE, deleteAllTasks, desktopApi, runSync, wantedTasks, type SyncState } from "./lib/todoist";
@@ -595,12 +595,16 @@ export const useStore = create<State>()((set, get) => {
         }
         // Only update a snapshot the phone created; Google won't let the phone read one we create.
         const snap = buildSnapshot(get().data);
-        for (const { dir, files } of dirs) {
-          if (!files.includes(SNAPSHOT_FILE)) continue;
-          const path = `${dir}/${SNAPSHOT_FILE}`;
+        // Every snapshot copy: if Drive ever ends up with "snapshot (1).json", the
+        // phone may only be able to read one of them.
+        for (const { dir, files } of dirs) for (const name of files.filter(isSnapshotFile)) {
+          const path = `${dir}/${name}`;
           const old = parseSnapshot(await fs.read(path));
           if (!old || JSON.stringify({ ...old, updated: undefined }) !== JSON.stringify({ ...snap, updated: undefined })) {
-            await fs.write(path, JSON.stringify({ ...snap, updated: new Date().toISOString() }, null, 2));
+            // In place: replacing the file would give it a new identity in Google Drive,
+            // and the phone can only read the snapshot file it created itself.
+            const text = JSON.stringify({ ...snap, updated: new Date().toISOString() }, null, 2);
+            await (fs.writeInPlace ? fs.writeInPlace(path, text) : fs.write(path, text));
           }
         }
       } catch (e) {

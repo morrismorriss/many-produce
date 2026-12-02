@@ -139,3 +139,34 @@ describe("phone folder made on the phone and moved into the vault", () => {
     expect(parseSnapshot(await fs.read("Many Produce phone/snapshot.json"))?.projects.length).toBeGreaterThan(0);
   });
 });
+
+describe("snapshot updates for Google Drive", () => {
+  it("recognises snapshot copies but not entries", async () => {
+    const { isSnapshotFile } = await import("../src/lib/phone");
+    expect(isSnapshotFile("snapshot.json")).toBe(true);
+    expect(isSnapshotFile("snapshot (1).json")).toBe(true);
+    expect(isSnapshotFile("snapshot(2).json")).toBe(true);
+    expect(isSnapshotFile("entry-abc.json")).toBe(false);
+    expect(isSnapshotFile("snapshot.json.mp-tmp")).toBe(false);
+  });
+
+  it("updates every snapshot copy in place, never by replacing the file", async () => {
+    const { MemoryFS } = await import("../src/lib/fs");
+    const { sampleVault } = await import("../src/lib/seed");
+    const { loadVault } = await import("../src/lib/vault");
+    const { useStore } = await import("../src/store");
+    const fs = new MemoryFS({ ...sampleVault("2026-12-01"), "Many Produce phone/snapshot.json": "{}", "Many Produce phone/snapshot (1).json": "{}" });
+    const inPlace: string[] = [];
+    const replaced: string[] = [];
+    const write = fs.write.bind(fs);
+    Object.assign(fs, {
+      writeInPlace: async (p: string, c: string) => { inPlace.push(p); await write(p, c); },
+      write: async (p: string, c: string) => { replaced.push(p); await write(p, c); },
+    });
+    useStore.getState().init(fs, await loadVault(fs));
+    await useStore.getState().syncPhone();
+    expect(inPlace.sort()).toEqual(["Many Produce phone/snapshot (1).json", "Many Produce phone/snapshot.json"]);
+    expect(replaced.filter((p) => p.includes("snapshot"))).toEqual([]);
+    expect(parseSnapshot(await fs.read("Many Produce phone/snapshot (1).json"))?.budgets?.length).toBeGreaterThan(0);
+  });
+});

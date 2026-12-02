@@ -184,6 +184,23 @@ export async function makeLooseFolder(token: string, step: Step = () => undefine
   return withSnapshot(token, phoneId!, step);
 }
 
+/** Is the snapshot file still there and usable? null when Google can't find it. */
+export async function fileInfo(token: string, id: string): Promise<{ trashed: boolean; modified: string } | null> {
+  try {
+    const r = await call(token, `${API}/files/${encodeURIComponent(id)}?fields=trashed,modifiedTime`);
+    const j = await r.json();
+    return { trashed: !!j.trashed, modified: j.modifiedTime ?? "" };
+  } catch (e) {
+    if (e instanceof Error && /said 404/.test(e.message)) return null;
+    throw e;
+  }
+}
+
+/** Make a fresh snapshot file when the old one was removed or replaced. */
+export async function newSnapshot(token: string, phoneId: string): Promise<string> {
+  return create(token, { name: SNAPSHOT_FILE, mimeType: "application/json", parents: [phoneId] }, "{}");
+}
+
 export async function readFile(token: string, id: string): Promise<string> {
   return (await call(token, `${API}/files/${encodeURIComponent(id)}?alt=media`)).text();
 }

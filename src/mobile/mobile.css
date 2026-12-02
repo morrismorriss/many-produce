@@ -83,3 +83,5 @@ code { font-size: 14px; }
 .neg { color: var(--danger); }
 .m-proj { font-size: 17px; margin: 6px 2px 8px; }
 .m-budget-project { display: flex; flex-direction: column; gap: 12px; }
+.m-sync { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.m-sync .m-link { color: var(--blue); max-width: none; }

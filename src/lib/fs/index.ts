@@ -12,6 +12,8 @@ export interface VaultFS {
   readonly root: string;
   read(path: string): Promise<string | null>;
   write(path: string, contents: string): Promise<void>;
+  /** Overwrite an existing file in place (same file, not a replacement). Falls back to write. */
+  writeInPlace?(path: string, contents: string): Promise<void>;
   list(dir: string): Promise<DirEntry[]>;
   trash(path: string): Promise<string>;
   /**
@@ -56,6 +58,7 @@ export async function openDesktopVault(root: string): Promise<VaultFS> {
     root,
     read: (path) => invoke<string | null>("vault_read", { path }),
     write: (path, contents) => { mark(path); return invoke<void>("vault_write", { path, contents }); },
+    writeInPlace: (path, contents) => { mark(path); return invoke<void>("vault_write_in_place", { path, contents }); },
     list: (path) => invoke<DirEntry[]>("vault_list", { path }),
     trash: (path) => { mark(path); return invoke<string>("vault_trash", { path }); },
     importPick: async (dir, base, title, extensions) => {

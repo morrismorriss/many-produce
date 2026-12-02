@@ -443,6 +443,15 @@ fn vault_write(state: tauri::State<VaultState>, path: String, contents: String) 
     fs::rename(&tmp, &p).map_err(|e| e.to_string())
 }
 
+/// The phone snapshot, or a copy Drive made of it: "snapshot.json",
+/// "snapshot (1).json".
+fn in_place_name_ok(p: &Path) -> bool {
+    let Some(name) = p.file_name().and_then(|n| n.to_str()) else { return false };
+    let Some(mid) = name.strip_prefix("snapshot").and_then(|r| r.strip_suffix(".json")) else { return false };
+    let mid = mid.trim_start();
+    mid.is_empty() || (mid.starts_with('(') && mid.ends_with(')') && mid.len() > 2 && mid[1..mid.len() - 1].chars().all(|c| c.is_ascii_digit()))
+}
+
 /// Overwrite a file that already exists without replacing it, so sync
 /// clients (Google Drive for desktop) see an edit to the same file instead of
 /// a new one. Used for the phone snapshot, which the phone can only read as
@@ -451,7 +460,13 @@ fn vault_write(state: tauri::State<VaultState>, path: String, contents: String) 
 fn vault_write_in_place(state: tauri::State<VaultState>, path: String, contents: String) -> Result<(), String> {
     use std::io::Write;
     let p = resolve(&root(&state)?, &path)?;
-    if !p.is_file() {
+    if !in_place_name_ok(&p) {
+        return Err("Only the phone snapshot can be updated in place".into());
+    }
+    // A real file, not a shortcut: writing through a symlink could reach
+    // outside the vault (a normal write replaces the link instead).
+    let meta = fs::symlink_metadata(&p).map_err(|_| "Only existing files can be updated in place".to_string())?;
+    if !meta.file_type().is_file() {
         return Err("Only existing files can be updated in place".into());
     }
     let mut f = fs::OpenOptions::new().write(true).truncate(true).open(&p).map_err(|e| e.to_string())?;
@@ -603,6 +618,16 @@ mod tests {
             assert_eq!(super::unb64(&super::b64(s)).unwrap(), s);
         }
         assert_eq!(super::b64(b"Many"), "TWFueQ==");
+    }
+
+    #[test]
+    fn in_place_only_for_snapshots() {
+        for ok in ["phone/snapshot.json", "Many Produce phone/snapshot (1).json", "phone/snapshot(12).json"] {
+            assert!(super::in_place_name_ok(Path::new(ok)), "{ok}");
+        }
+        for bad in ["ledger/2026.csv", "phone/entry-a.json", "snapshot.json.bak", "phone/snapshot ().json", "phone/snapshot (x).json", "settings.json", "phone/snapshots.json"] {
+            assert!(!super::in_place_name_ok(Path::new(bad)), "{bad}");
+        }
     }
 
     #[test]

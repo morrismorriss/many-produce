@@ -15,16 +15,22 @@ browser and talks straight to your own Google Drive.
    (install **Google Drive for desktop**, then move the folder into "My Drive"
    and open it from there in Many Produce).
 2. On your phone, open the quick add page, sign in with the same Google
-   account, and choose that folder.
-3. Open Many Produce on your computer once. From then on the phone shows your
+   account, and tap **Set up in Google Drive**. The page makes a folder called
+   **Many Produce phone** in My Drive.
+3. Once, on your computer, move **Many Produce phone** into your Many Produce
+   folder (in Finder or File Explorer, or at drive.google.com). Moving it keeps
+   the page's access to it.
+4. Open Many Produce on your computer once. From then on the phone shows your
    projects, categories, money sources, links and to-dos.
-4. Add things on the go. They show up in the desktop app within a minute or
+5. Add things on the go. They show up in the desktop app within a minute or
    so of Google Drive syncing (or the next time you open it).
 
-If the folder chooser won't work on your phone, tap **Can't choose it? Set up
-another way**. The page makes a folder called **Many Produce phone** in My
-Drive; move it into your Many Produce folder once on your computer (moving it
-keeps the page's access), and the desktop app picks things up from there.
+If you already set up the phone by choosing your folder, there's
+nothing to redo: it keeps working.
+
+(A self-hosted copy built with an API key also offers Google's folder chooser,
+so you can pick your Many Produce folder directly instead of moving a folder.
+See "Optional: the folder chooser" below.)
 
 Tip: in Safari use **Share → Add to Home Screen**, in Chrome **⋮ → Add to Home
 screen**, so it opens like an app.
@@ -60,7 +66,7 @@ Pages. It needs a free Google Cloud project for sign-in.
 ### 1. Google Cloud
 
 1. Go to <https://console.cloud.google.com/> and create a project (e.g. "Many Produce").
-2. **APIs & Services → Library**: enable **Google Drive API** and **Google Picker API**.
+2. **APIs & Services → Library**: enable **Google Drive API**.
 3. **Google Auth Platform → Branding** (the OAuth consent screen): app name
    "Many Produce", your support email, and the Pages address as the home page.
    Audience: **External**.
@@ -69,33 +75,42 @@ Pages. It needs a free Google Cloud project for sign-in.
 5. **Clients → Create client → Web application**. Under **Authorized JavaScript
    origins** add `https://<your-github-username>.github.io` (and
    `http://localhost:1421` for testing). Copy the **Client ID**.
-6. **APIs & Services → Credentials → Create credentials → API key**. Restrict it
-   to **Websites** `https://<your-github-username>.github.io/*` (and
-   `http://localhost:1421/*`), and to the **Google Picker API**. Copy the key.
-7. Copy the **project number** from the project's dashboard (Cloud overview).
-8. While the app is in **Testing**, only test users you add can sign in (up
+6. While the app is in **Testing**, only test users you add can sign in (up
    to 100). Click **Publish app** to let anyone sign in.
 
 ### 2. GitHub
 
 1. Repo **Settings → Pages → Source: GitHub Actions**.
-2. The published page's Google IDs are already in `src/mobile/drive.ts`. If you
-   fork the repo, use your own: either edit those defaults, or add repo
-   variables (**Settings → Secrets and variables → Actions → Variables**):
-   - `GOOGLE_CLIENT_ID`: the client ID
-   - `GOOGLE_API_KEY`: the API key
-   - `GOOGLE_APP_ID`: the project number
+2. The published page's client ID is already in `src/mobile/drive.ts`. If you
+   fork the repo, use your own: either edit that default, or add a repo
+   variable (**Settings → Secrets and variables → Actions → Variables**):
+   `GOOGLE_CLIENT_ID`.
 3. Run the **Phone quick add (GitHub Pages)** workflow (it also runs on every
    push to `main`). The page is at
    `https://<your-github-username>.github.io/many-produce/`.
 
-These three values end up in the public page. That's expected for web sign-in:
-Google only accepts them from the addresses you listed.
+The client ID ends up in the public page. That's expected for web sign-in and
+it isn't a secret: Google only accepts it from the origins you listed. The page
+has **no API key**. Sign-in and every Drive call use the signed-in person's own
+access token.
+
+### Optional: the folder chooser
+
+Google's folder chooser (the Picker) is the only part that needs an API key,
+and that key would be visible in the page. Leave it out unless your Google
+Cloud setup allows browser API keys. To turn it on: enable the **Google Picker
+API**, create an API key restricted to **Websites**
+`https://<your-github-username>.github.io/*` and to the Google Picker API, and
+add repo variables `GOOGLE_API_KEY` (the key) and `GOOGLE_APP_ID` (the project
+number, from the Cloud overview). The setup screen then shows **Choose your
+Many Produce folder**.
 
 ### Running it locally
 
 ```bash
-VITE_GOOGLE_CLIENT_ID=… VITE_GOOGLE_API_KEY=… VITE_GOOGLE_APP_ID=… npm run phone:dev
+npm run phone:dev
+# or, with your own client (and optionally the folder chooser):
+VITE_GOOGLE_CLIENT_ID=… [VITE_GOOGLE_API_KEY=… VITE_GOOGLE_APP_ID=…] npm run phone:dev
 ```
 
 ## Limits

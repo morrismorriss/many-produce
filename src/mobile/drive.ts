@@ -8,20 +8,29 @@ const FOLDER = "application/vnd.google-apps.folder";
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 
-// The published page's Google project. These are public by design (they're in
-// the page anyway); Google only accepts them from the addresses allowed in the
-// Cloud console. A fork can set its own with the VITE_GOOGLE_* variables.
+// The published page's Google sign-in client. A client ID isn't a secret:
+// Google only accepts it from the origins allowed in the Cloud console. A fork
+// can set its own with the VITE_GOOGLE_* variables.
+//
+// No API key ships with the page. Sign-in and every Drive call use the
+// person's own access token; a key was only ever needed for Google's folder
+// chooser (Picker). Without one the page sets up a "Many Produce phone" folder
+// instead (see makeLooseFolder). A build can still opt in to the chooser by
+// setting VITE_GOOGLE_API_KEY and VITE_GOOGLE_APP_ID.
 const DEFAULTS = {
   clientId: "908053517750-9lpol16j24af9ja9sdec6an7gnf35u4j.apps.googleusercontent.com",
-  apiKey: "AIzaSyA6YPrBMo8WfqOVVtNz_8Qfqxdtrlz-WbA",
-  appId: "908053517750", // Cloud project number, for the folder picker
+  apiKey: "",
+  appId: "908053517750", // Cloud project number, for the folder chooser
 };
 export const config = {
   clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || DEFAULTS.clientId,
   apiKey: import.meta.env.VITE_GOOGLE_API_KEY || DEFAULTS.apiKey,
   appId: import.meta.env.VITE_GOOGLE_APP_ID || DEFAULTS.appId,
 };
-export const configured = () => !!(config.clientId && config.apiKey && config.appId);
+/** Sign-in is set up. That's all the page needs. */
+export const configured = () => !!config.clientId;
+/** Google's folder chooser is available (it needs an API key). */
+export const hasPicker = () => !!(config.apiKey && config.appId);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {

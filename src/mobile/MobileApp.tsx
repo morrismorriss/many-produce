@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { filterLinks, groupLinks, hostOf } from "../lib/hub";
 import { LOOSE_PHONE_DIR, parseSnapshot, type PhoneBudget, type PhoneItem, type PhoneMoney, type PhoneSnapshot } from "../lib/phone";
 import { fmtDate, fmtMoney, todayISO, uid } from "../lib/util";
-import { AuthError, configured, fileInfo, makeLooseFolder, newSnapshot, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
+import { AuthError, configured, fileInfo, hasPicker, makeLooseFolder, newSnapshot, openPhoneFolder, pickFolder, readFile, savedToken, sendItem, signIn, signOut, type PhoneFolder, type PickedFolder } from "./drive";
 
 const K = { vault: "mp-phone:vault", phone: "mp-phone:folder", snap: "mp-phone:snapshot", queue: "mp-phone:queue", sent: "mp-phone:sent", last: "mp-phone:last" };
 const load = <T,>(k: string, d: T): T => { try { return (JSON.parse(localStorage.getItem(k) ?? "null") as T) ?? d; } catch { return d; } };
@@ -167,18 +167,28 @@ export function MobileApp() {
       <Screen>
         <div className="m-card m-welcome">
           <h2>Add to Many Produce from your phone</h2>
-          <ol>
-            <li>On your computer, keep your Many Produce folder in Google Drive (with Google Drive for desktop).</li>
-            <li>Here, sign in with the same Google account and choose that folder.</li>
-          </ol>
-          <p className="m-muted">This page can only see the folder you choose and the files it adds. Nothing else in your Drive.</p>
+          {hasPicker() ? (
+            <ol>
+              <li>On your computer, keep your Many Produce folder in Google Drive (with Google Drive for desktop).</li>
+              <li>Here, sign in with the same Google account and choose that folder.</li>
+            </ol>
+          ) : (
+            <ol>
+              <li>On your computer, keep your Many Produce folder in Google Drive (with Google Drive for desktop).</li>
+              <li>Here, sign in with the same Google account. The page makes a folder called <strong>{LOOSE_PHONE_DIR}</strong> in My Drive.</li>
+              <li>Once, on your computer, move that folder into your Many Produce folder.</li>
+            </ol>
+          )}
+          <p className="m-muted">This page can only see {hasPicker() ? "the folder you choose" : "its own folder"} and the files it adds. Nothing else in your Drive.</p>
           {!token ? (
             <button className="m-btn primary" disabled={busy} onClick={() => void doSignIn()}>Sign in with Google</button>
-          ) : (
+          ) : hasPicker() ? (
             <>
               <button className="m-btn primary" disabled={busy} onClick={() => void choose()}>Choose your Many Produce folder</button>
               <button className="m-btn" style={{ marginTop: 8, width: "100%" }} disabled={busy} onClick={() => void makeLoose()}>Can&apos;t choose it? Set up another way</button>
             </>
+          ) : (
+            <button className="m-btn primary" disabled={busy} onClick={() => void makeLoose()}>Set up in Google Drive</button>
           )}
           {status && <p className="m-muted" role="status">{status}</p>}
           {busy && <button className="m-link" onClick={() => { setBusy(false); setStatus(""); }}>Stuck? Start over</button>}

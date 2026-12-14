@@ -26,7 +26,9 @@ jobs:
       - run: npm run phone:build
         env:
           # Repository variables (Settings → Secrets and variables → Actions → Variables).
-          # These are public by design; Google limits them to the Pages address.
+          # All optional. The client ID is public by design (Google limits it to the
+          # Pages address). The API key and app ID only turn on Google's folder
+          # chooser; leave them unset to publish the page with no API key.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           VITE_GOOGLE_API_KEY: ${{ vars.GOOGLE_API_KEY }}
           VITE_GOOGLE_APP_ID: ${{ vars.GOOGLE_APP_ID }}

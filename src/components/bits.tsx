@@ -1,13 +1,17 @@
 import { spreadsheetSafeCSV } from "../lib/files";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Alloc } from "../lib/types";
 import { useApp } from "../store";
 
-/** Run `open` when the user asks for a new item (Cmd/Ctrl+N). */
+/** Run `open` when the user asks for a new item (Cmd/Ctrl+N) while this screen is showing. */
 export function useNewItem(open: () => void) {
   const { newItemSignal } = useApp();
+  // The signal counts every press since launch, so skip the ones from before this screen opened.
+  const handled = useRef(newItemSignal);
   useEffect(() => {
-    if (newItemSignal) open();
+    if (newItemSignal === handled.current) return;
+    handled.current = newItemSignal;
+    open();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new signal should open something, not a re-render that makes a new `open`
   }, [newItemSignal]);
 }

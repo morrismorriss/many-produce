@@ -11,6 +11,7 @@ What's new in each version of Many Produce, newest first.
 
 ### Fixed
 
+- Cmd/Ctrl+N only adds something on the screen you're on. Before, screens you opened later acted on it too, and Budget saved a blank "New line" each time you opened it.
 - Linux: a workaround for the blank or flickering window on computers with NVIDIA graphics. The README explains how to turn it off.
 
 ## [0.4.3] - 2026-12-15

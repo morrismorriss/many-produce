@@ -4,7 +4,7 @@ What's new in each version of Many Produce, newest first.
 
 ## [Unreleased]
 
-## [0.4.4] - 2026-12-31
+## [0.4.4]
 
 ### Changed
 

@@ -9,6 +9,10 @@ What's new in each version of Many Produce, newest first.
 - Each release page now lists what changed in that version.
 - Every change to the code now goes through extra automatic checks for mistakes. Nothing in the app looks or works differently.
 
+### Fixed
+
+- Linux: a workaround for the blank or flickering window on computers with NVIDIA graphics. The README explains how to turn it off.
+
 ## [0.4.3] - 2026-12-15
 
 ### Changed

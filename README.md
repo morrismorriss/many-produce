@@ -99,7 +99,25 @@ Push a `v*` tag to build unsigned Mac, Windows and Linux installers on GitHub Ac
 
 - **Mac:** right-click the app, choose **Open**, then confirm. You only need to do this the first time.
 - **Windows:** if SmartScreen appears, click **More info**, then **Run anyway**.
-- **Linux:** use the `.AppImage` (mark it executable) or the `.deb`.
+- **Linux:** use the `.AppImage` (mark it executable), the `.deb` or the `.rpm`.
+
+### Blank window on Linux?
+
+On some Linux computers, mostly with NVIDIA graphics, apps like this one open to a blank or flickering window. When Many Produce finds NVIDIA's driver, it turns on two workarounds by itself: `__NV_DISABLE_EXPLICIT_SYNC=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1`. The second one makes drawing a little slower. If you've set either one yourself, your value is kept.
+
+**To turn the workarounds off,** start the app from a terminal with both set to `0`:
+
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=0 __NV_DISABLE_EXPLICIT_SYNC=0 many-produce
+```
+
+**Still blank, or no NVIDIA graphics?** Turn the main one on yourself:
+
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 many-produce
+```
+
+With the AppImage, use its file name instead of `many-produce`, like `./Many.Produce_0.4.3_amd64.AppImage`. Tauri's [Linux graphics page](https://v2.tauri.app/develop/debug/linux-graphics/) has more to try.
 
 ## How it's built
 

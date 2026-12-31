@@ -19,6 +19,7 @@ src/
   store.ts      app state and every action that saves
   styles/app.css   design tokens (CSS variables) and all desktop styles
 src-tauri/src/lib.rs   Rust commands: file access limited to the vault, dialogs, themes, Todoist
+src-tauri/src/linux_graphics.rs   blank window workaround for NVIDIA on Linux; runs before anything else
 scripts/        release-notes.mjs, used by the release workflow
 tests/          vitest unit tests; Rust tests sit at the bottom of lib.rs
 docs/FILE-FORMATS.md   every file in the vault. Update it when a format changes.

@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from "fflate";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Chips, Empty, Field, Modal, Plus, ProjectTag, Tile, saveBinaryFile, saveTextFile, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { ledgerToCSV } from "../lib/ledger";
@@ -17,7 +17,7 @@ import {
   totals1099,
   type Missing,
 } from "../lib/paperwork";
-import { DOC_STATUSES, DOC_TYPES, type DocStatus, type PaperDoc } from "../lib/types";
+import { DOC_STATUSES, DOC_TYPES, type DocStatus, type PaperDoc, type Person } from "../lib/types";
 import { fmtDate, todayISO } from "../lib/util";
 import { useApp } from "../store";
 import { ClearancesTab } from "./Clearances";
@@ -416,6 +416,8 @@ export function DocFields({ d, set }: { d: PaperDoc; set: <K extends keyof Paper
 
 // ---- draft from template ----
 
+const flatRate = (p?: Person) => (p?.rate_type === "flat" ? p.rate : "");
+
 export function DraftModal({ onClose, preset }: { onClose: () => void; preset?: { person?: string; venue?: string } }) {
   const { data, project, today, money, saveDoc, fs, openDrawer, setScreen, createSchedulePayments, toast } = useApp();
   const agreements = data.templates.filter((t) => t.doc_type);
@@ -428,13 +430,29 @@ export function DraftModal({ onClose, preset }: { onClose: () => void; preset?: 
   const pObj = data.people.find((p) => p.slug === person);
   const vObj = data.venues.find((v) => v.slug === venue);
   const [role, setRole] = useState(pObj?.roles[0] ?? "");
-  const [fee, setFee] = useState(pObj?.rate && pObj.rate_type === "flat" ? pObj.rate : "");
+  const [fee, setFee] = useState(forVenue ? "" : flatRate(pObj));
   const [count, setCount] = useState(1);
   const [firstDue, setFirstDue] = useState(today);
   const [every, setEvery] = useState(14);
   const [makePayments, setMakePayments] = useState(true);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- fills in the role and fee of the person just picked; both stay editable
-  useEffect(() => { if (pObj) { setRole(pObj.roles[0] ?? ""); if (pObj.rate && pObj.rate_type === "flat") setFee(pObj.rate); } }, [person]); // eslint-disable-line react-hooks/exhaustive-deps -- only when a different person is picked
+
+  // Picking a person fills in their role and flat rate; both stay editable. A
+  // filled-in fee goes away with that person, but one typed by hand is kept.
+  const [filledFee, setFilledFee] = useState(fee);
+  const fillFee = (rate: string) => { setFee(rate); setFilledFee(rate); };
+  const pickPerson = (slug: string) => {
+    const p = data.people.find((x) => x.slug === slug);
+    setPerson(slug);
+    if (p) setRole(p.roles[0] ?? "");
+    if (flatRate(p)) fillFee(flatRate(p));
+    else if (fee === filledFee) fillFee("");
+  };
+  const pickTemplate = (slug: string) => {
+    setTpl(slug);
+    // A venue agreement isn't about the person, so their fee doesn't belong in it.
+    const venueNext = data.templates.find((x) => x.slug === slug)?.doc_type === "Venue rental agreement";
+    if (venueNext !== forVenue && fee === filledFee) fillFee(venueNext ? "" : flatRate(pObj));
+  };
 
   const total = Number(fee) || 0;
   const schedule = total > 0 ? splitFee(total, count, firstDue, every) : [];
@@ -466,7 +484,7 @@ export function DraftModal({ onClose, preset }: { onClose: () => void; preset?: 
     <Modal title="Draft from template" onClose={onClose}>
       <div className="form-grid">
         <Field label="Template">
-          <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
+          <select value={tpl} onChange={(e) => pickTemplate(e.target.value)}>
             {agreements.map((x) => <option key={x.slug} value={x.slug}>{x.title}</option>)}
           </select>
         </Field>
@@ -485,7 +503,7 @@ export function DraftModal({ onClose, preset }: { onClose: () => void; preset?: 
         ) : (
           <>
             <Field label="Person">
-              <select value={person} onChange={(e) => setPerson(e.target.value)}>
+              <select value={person} onChange={(e) => pickPerson(e.target.value)}>
                 <option value="">Choose…</option>
                 {data.people.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
               </select>

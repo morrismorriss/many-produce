@@ -33,9 +33,11 @@ Needs Node 22 (what CI uses) and, for the desktop app, Rust plus the [Tauri prer
 npm ci                   # install
 npm run tauri dev        # run the desktop app
 npm run dev              # run the browser demo at localhost:1420, no Rust needed
+npm run lint             # ESLint, fails on warnings too
 npm run typecheck        # check types
 npm test                 # unit tests
-cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests (needs a dist/ folder: run the build first)
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings   # Rust lint
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests (Clippy and tests need a dist/ folder: run the build first)
 npm run build            # type check and build the front end
 npm run phone:build      # build the phone page
 npm run tauri build      # build installers for this computer
@@ -48,7 +50,8 @@ npm run tauri build      # build installers for this computer
 - **One shared design.** Many Write, Many Apply and Many Produce look alike. Reuse the existing components, fonts, colors and themes. Ask before adding new ones.
 - **Must work on Mac, Windows and Linux.**
 - **Read the existing code before adding anything**, and extend what's there.
-- **One branch and one pull request per task.** Run all tests before saying it's done.
+- **One branch and one pull request per task.** Run lint, Clippy and all tests before saying it's done.
+- **Don't turn a lint rule off for the whole repo.** If one line needs an exception, disable it there and say why.
 - **Add a line to `CHANGELOG.md` in every pull request**, under "Unreleased", written for users.
 - **If a request conflicts with these rules or is unclear, ask first.**
 

@@ -3,7 +3,7 @@ import { earnedIncomeNote, isAutoFee, signedShare, totals } from "../lib/ledger"
 import { DIRECT_SOURCE, FISCAL_TAG, type Alloc, type EntryKind, type LedgerEntry } from "../lib/types";
 import { allocTouches, allocValid, fmtDate, round2, single, uid } from "../lib/util";
 import { useApp } from "../store";
-import { AllocTags, Chips, Empty, Field, Modal, Plus, Tile, saveTextFile } from "../components/bits";
+import { AllocTags, Chips, Empty, Field, Modal, Plus, Tile, saveTextFile, useNewItem } from "../components/bits";
 import { guessMapping, ledgerFromRows, type LedgerMapping } from "../lib/backup";
 import { parseCSV } from "../lib/files";
 import { Header } from "../components/Shell";
@@ -12,7 +12,7 @@ import { ledgerToCSV } from "../lib/ledger";
 type Filter = "All entries" | "Income" | "Expenses";
 
 export function Bookkeeping() {
-  const { data, project, money, openDrawer, newItemSignal } = useApp();
+  const { data, project, money, openDrawer } = useApp();
   const [form, setForm] = useState<EntryKind | null>(null);
   const [importing, setImporting] = useState(false);
   const [filter, setFilter] = useState<Filter>("All entries");
@@ -22,9 +22,7 @@ export function Bookkeeping() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
-  useEffect(() => {
-    if (newItemSignal) setForm("expense");
-  }, [newItemSignal]);
+  useNewItem(() => setForm("expense"));
 
   const t = totals(data.ledger, project);
   const rows = useMemo(
@@ -182,12 +180,13 @@ export function EntryForm({ kind: initialKind, existing, onDone }: { kind?: Entr
   useEffect(() => {
     if (existing || e.kind !== "income" || !sponsor) return;
     if (e.category === "Ticket sales") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fills in defaults for the chosen category; the person can still change them
       setE((x) => ({ ...x, source: x.source || DIRECT_SOURCE, tags: x.tags.filter((t) => t !== FISCAL_TAG) }));
     } else if (["Donations", "Grants", "Fundraiser"].includes(e.category) && !e.tags.includes(FISCAL_TAG)) {
       const fund = data.settings.money_sources.find((s) => s.sponsor === sponsor.slug)?.name;
       setE((x) => ({ ...x, tags: [...x.tags, FISCAL_TAG], source: x.source || fund || "" }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply the default when the type or category changes, not after someone edits the tags or source
   }, [e.category, e.kind]);
 
   const submit = async () => {

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { groupOf, paymentsToICS, type PaymentGroup } from "../lib/payments";
 import type { Payment } from "../lib/types";
 import { allocTouches, allocValid, fmtDate, round2, shareOf, single, uid } from "../lib/util";
 import { useApp } from "../store";
-import { AllocTags, Empty, Field, Modal, Plus, Tile, saveTextFile } from "../components/bits";
+import { AllocTags, Empty, Field, Modal, Plus, Tile, saveTextFile, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { CsvImportModal } from "../components/CsvImport";
 import { SplitEditor } from "./Bookkeeping";
@@ -11,12 +11,10 @@ import { SplitEditor } from "./Bookkeeping";
 const GROUPS: PaymentGroup[] = ["Overdue", "Next 30 days", "Later", "Paid"];
 
 export function Payments() {
-  const { allPayments, project, today, money, setPaid, openDrawer, newItemSignal, data } = useApp();
+  const { allPayments, project, today, money, setPaid, openDrawer, data } = useApp();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
-  useEffect(() => {
-    if (newItemSignal) setAdding(true);
-  }, [newItemSignal]);
+  useNewItem(() => setAdding(true));
 
   const list = useMemo(() => allPayments.filter((p) => allocTouches(p.project_alloc, project)), [allPayments, project]);
   const by = (g: PaymentGroup) => list.filter((p) => groupOf(p, today) === g).sort((a, b) => (g === "Paid" ? b.paid_date.localeCompare(a.paid_date) : a.due.localeCompare(b.due)));

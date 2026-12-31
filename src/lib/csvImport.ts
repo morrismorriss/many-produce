@@ -153,7 +153,7 @@ export interface Sheet {
 
 export function readSheet(text: string): Sheet {
   if (!text.trim()) return { headers: [], rows: [] };
-  const res = Papa.parse<Record<string, string>>(text.replace(/^﻿/, "").trim(), { header: true, skipEmptyLines: "greedy", transformHeader: (h) => h.trim() });
+  const res = Papa.parse<Record<string, string>>(text.replace(/^\uFEFF/, "").trim(), { header: true, skipEmptyLines: "greedy", transformHeader: (h) => h.trim() });
   const headers = (res.meta.fields ?? []).filter((h) => h !== "");
   return { headers, rows: res.data };
 }

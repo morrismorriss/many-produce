@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Person, Venue, VenueStatus } from "../lib/types";
 import { uniqueSlug } from "../lib/util";
 import { useApp } from "../store";
-import { Chips, Empty, Field, Initials, Modal, Plus, ProjectTag } from "../components/bits";
+import { Chips, Empty, Field, Initials, Modal, Plus, ProjectTag, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { CsvImportModal } from "../components/CsvImport";
 
@@ -10,11 +10,11 @@ const BASE_ROLES = ["Director", "Actor", "Stage manager", "Lighting", "Sound", "
 const STATUS_PILL: Record<string, string> = { Confirmed: "green", "Offer out": "blue", "Reached out": "", "Past collaborator": "" };
 
 export function Collaborators() {
-  const { data, project, openDrawer, newItemSignal } = useApp();
+  const { data, project, openDrawer } = useApp();
   const [role, setRole] = useState("All");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
-  useEffect(() => { if (newItemSignal) setAdding(true); }, [newItemSignal]);
+  useNewItem(() => setAdding(true));
   const roles = ["All", ...new Set([...BASE_ROLES, ...data.people.flatMap((p) => p.roles)])];
   const list = useMemo(
     () => data.people.filter((p) => (!project || p.projects.includes(project)) && (role === "All" || p.roles.includes(role))).sort((a, b) => a.name.localeCompare(b.name)),
@@ -105,10 +105,10 @@ const VSTATUS: VenueStatus[] = ["Contacted", "Toured", "Hold", "Booked", "Passed
 const VPILL: Record<VenueStatus, string> = { Contacted: "", Toured: "blue", Hold: "amber", Booked: "green", Passed: "red" };
 
 export function Venues() {
-  const { data, project, openDrawer, newItemSignal } = useApp();
+  const { data, project, openDrawer } = useApp();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
-  useEffect(() => { if (newItemSignal) setAdding(true); }, [newItemSignal]);
+  useNewItem(() => setAdding(true));
   const list = data.venues.filter((v) => !project || v.projects.includes(project));
   return (
     <>

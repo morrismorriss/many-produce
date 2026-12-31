@@ -363,7 +363,7 @@ export function ticketsFromRows(rows: Record<string, string>[], map: { type: str
     if (map.date && map.dateValue && !(r[map.date] ?? "").includes(map.dateValue)) continue;
     const type = (r[map.type] ?? "").trim() || "General";
     const q = map.quantity ? Number(String(r[map.quantity]).replace(/[^0-9.]/g, "")) || 0 : 1;
-    const a = Number(String(r[map.amount] ?? "").replace(/[^0-9.\-]/g, "")) || 0;
+    const a = Number(String(r[map.amount] ?? "").replace(/[^0-9.-]/g, "")) || 0;
     const cur = m.get(type) ?? { sold: 0, revenue: 0 };
     cur.sold += q;
     cur.revenue += map.amountIsTotal ? a : a * q;

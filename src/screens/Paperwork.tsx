@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { useEffect, useMemo, useState } from "react";
-import { Chips, Empty, Field, Modal, Plus, ProjectTag, Tile, saveBinaryFile, saveTextFile } from "../components/bits";
+import { Chips, Empty, Field, Modal, Plus, ProjectTag, Tile, saveBinaryFile, saveTextFile, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { ledgerToCSV } from "../lib/ledger";
 import {
@@ -33,11 +33,11 @@ export function docTypes(custom: string[]): string[] {
 }
 
 export function Paperwork() {
-  const { data, project, today, openDrawer, newItemSignal } = useApp();
+  const { data, project, today, openDrawer } = useApp();
   const [tab, setTab] = useState<Tab>("Documents");
   const [adding, setAdding] = useState<Partial<PaperDoc> | null>(null);
   const [drafting, setDrafting] = useState(false);
-  useEffect(() => { if (newItemSignal) setAdding({}); }, [newItemSignal]);
+  useNewItem(() => setAdding({}));
 
   const missing = useMemo(() => missingPaperwork(data, project, today), [data, project, today]);
 
@@ -433,7 +433,8 @@ export function DraftModal({ onClose, preset }: { onClose: () => void; preset?: 
   const [firstDue, setFirstDue] = useState(today);
   const [every, setEvery] = useState(14);
   const [makePayments, setMakePayments] = useState(true);
-  useEffect(() => { if (pObj) { setRole(pObj.roles[0] ?? ""); if (pObj.rate && pObj.rate_type === "flat") setFee(pObj.rate); } }, [person]); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fills in the role and fee of the person just picked; both stay editable
+  useEffect(() => { if (pObj) { setRole(pObj.roles[0] ?? ""); if (pObj.rate && pObj.rate_type === "flat") setFee(pObj.rate); } }, [person]); // eslint-disable-line react-hooks/exhaustive-deps -- only when a different person is picked
 
   const total = Number(fee) || 0;
   const schedule = total > 0 ? splitFee(total, count, firstDue, every) : [];

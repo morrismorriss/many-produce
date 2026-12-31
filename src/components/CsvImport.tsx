@@ -32,12 +32,13 @@ export function CsvImportModal({ kind, title, onClose }: { kind: ImportKind; tit
   const m = map ?? guessColumns(sheet.headers, kind);
   const missing = sheet.headers.length ? missingFields(kind, m) : [];
   const sources = data.settings.money_sources;
+  const columns = JSON.stringify(m);
   const plan = useMemo(
     () => (sheet.rows.length && !missing.length
       ? buildImport(kind, sheet, m, data, { project: proj, update, replace, addPaidToLedger, addPeople, today }, { departments: SHOP_DEPARTMENTS, moneyOptions: [...SHOP_MONEY, ...sources.filter((s) => s.sponsor).map((s) => s.name)] })
       : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sheet, JSON.stringify(m), data, proj, update, replace, addPaidToLedger, addPeople, today, kind],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- m and missing are rebuilt on every render, so compare the columns by value
+    [sheet, columns, data, proj, update, replace, addPaidToLedger, addPeople, today, kind],
   );
 
   const label = KIND_LABEL[kind];

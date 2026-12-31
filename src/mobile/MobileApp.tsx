@@ -78,6 +78,7 @@ export function MobileApp() {
   }, [token, folder]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sends to and reads from Google Drive; state changes once it answers
     void flush();
     void refresh();
     const on = () => { void flush(); void refresh(); };

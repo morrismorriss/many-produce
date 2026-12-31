@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CsvImportModal } from "../components/CsvImport";
-import { Chips, Empty, Field, Modal, Plus, ProjectTag, printHtml, saveTextFile } from "../components/bits";
+import { Chips, Empty, Field, Modal, Plus, ProjectTag, printHtml, saveTextFile, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { calledForScenes, callSheetText, conflictsForEvent, eventHours, eventsToICS, scheduleWarnings, weeklyText } from "../lib/schedule";
 import { EVENT_TYPES, type ScheduleEvent } from "../lib/types";
@@ -16,13 +16,13 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 export const printText = (title: string, text: string) => printHtml(title, `<pre style="font: 11pt/1.5 Menlo, monospace; white-space: pre-wrap">${esc(text)}</pre>`);
 
 export function Schedule() {
-  const { project, projectBySlug, newItemSignal } = useApp();
+  const { project, projectBySlug } = useApp();
   const p = projectBySlug(project);
   const tabs: Tab[] = ["Calendar", "Availability", "Scenes", "Timeline", ...(p?.type === "Film" || p?.stripboard ? (["Stripboard"] as Tab[]) : [])];
   const [tab, setTab] = useState<Tab>("Calendar");
   const [adding, setAdding] = useState<Partial<ScheduleEvent> | null>(null);
   const [importing, setImporting] = useState(false);
-  useEffect(() => { if (newItemSignal && tab === "Calendar") setAdding({}); }, [newItemSignal]); // eslint-disable-line react-hooks/exhaustive-deps
+  useNewItem(() => { if (tab === "Calendar") setAdding({}); });
   const active = tabs.includes(tab) ? tab : "Calendar";
   return (
     <>

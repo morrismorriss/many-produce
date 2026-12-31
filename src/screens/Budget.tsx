@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { budgetToCSV, budgetToManyApplyCSV, expenseActuals, incomeActuals, summarize, type ExpenseRow, type IncomeRow } from "../lib/budget";
 import { projectFeeRate } from "../lib/ledger";
 import type { BudgetLine, Confidence } from "../lib/types";
 import { fmtDate, round2, uid } from "../lib/util";
 import { useApp } from "../store";
-import { EditCell, Empty, Modal, Plus, Progress, ProjectTag, Tile, printHtml, saveBinaryFile, saveTextFile } from "../components/bits";
+import { EditCell, Empty, Modal, Plus, Progress, ProjectTag, Tile, printHtml, saveBinaryFile, saveTextFile, useNewItem } from "../components/bits";
 import { budgetPrintHtml, budgetSpreadsheetCSV, budgetToXlsx, type BudgetSection } from "../lib/budgetExport";
 import { Header } from "../components/Shell";
 import { CsvImportModal } from "../components/CsvImport";
 
 export function Budget() {
-  const { data, project, money, saveBudget, newItemSignal } = useApp();
+  const { data, project, money, saveBudget } = useApp();
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const projects = data.projects.filter((p) => !project || p.slug === project);
@@ -41,10 +41,7 @@ export function Budget() {
     };
     void saveBudget(target, [...lines, line]);
   };
-  useEffect(() => {
-    if (newItemSignal && target) addLine("expense");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newItemSignal]);
+  useNewItem(() => { if (target) addLine("expense"); });
 
   const exp = per.flatMap((x) => x.exp.map((r) => ({ slug: x.p.slug, r })));
   const inc = per.flatMap((x) => x.inc.map((r) => ({ slug: x.p.slug, r, p: x.p })));

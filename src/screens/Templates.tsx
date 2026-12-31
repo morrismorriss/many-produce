@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Empty, Field, Modal, Plus } from "../components/bits";
+import { useState } from "react";
+import { Empty, Field, Modal, Plus, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { draftValues, fillTemplate, templateFields } from "../lib/paperwork";
 import type { Template } from "../lib/types";
@@ -12,10 +12,10 @@ import type { Campaign } from "../lib/types";
 const GROUP_ORDER = ["Ask letters", "Donation calls to action", "Thank-yous & requests", "Agreements"];
 
 export function Templates() {
-  const { data, newItemSignal, saveTemplate } = useApp();
+  const { data, saveTemplate } = useApp();
   const [sel, setSel] = useState(data.templates.find((t) => !t.doc_type)?.slug ?? data.templates[0]?.slug ?? "");
   const [editing, setEditing] = useState<Template | null>(null);
-  useEffect(() => { if (newItemSignal) setEditing(blank()); }, [newItemSignal]);
+  useNewItem(() => setEditing(blank()));
   const groups = [...new Set([...GROUP_ORDER, ...data.templates.map((t) => t.group)])].filter((g) => data.templates.some((t) => t.group === g));
   const t = data.templates.find((x) => x.slug === sel);
   const missingStarters = STARTER_TEMPLATES.filter((x) => !data.templates.some((y) => y.slug === x.slug));

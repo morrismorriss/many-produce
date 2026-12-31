@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CsvImportModal } from "../components/CsvImport";
-import { Chips, Empty, Field, Modal, Plus, ProjectTag, Tile, printHtml } from "../components/bits";
+import { Chips, Empty, Field, Modal, Plus, ProjectTag, Tile, printHtml, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { gearListText, gearWarnings, holderOf, isRental, ownerLabel, rentalOrders, signOutSheetHtml } from "../lib/inventory";
 import { anchorsFor } from "../lib/timeline";
@@ -21,13 +21,13 @@ export function useGearWarnings(project?: string) {
 }
 
 export function Equipment() {
-  const { data, project, money, newItemSignal } = useApp();
+  const { data, project, money } = useApp();
   const [view, setView] = useState<View>("By item");
   const [cat, setCat] = useState("");
   const [editing, setEditing] = useState<InventoryItem | null>(null);
   const [checkingOut, setCheckingOut] = useState<InventoryItem | null>(null);
   const [importing, setImporting] = useState(false);
-  useEffect(() => { if (newItemSignal) setEditing(blankItem(project)); }, [newItemSignal]); // eslint-disable-line react-hooks/exhaustive-deps
+  useNewItem(() => setEditing(blankItem(project)));
 
   const items = data.inventory.filter((i) => (!project || !i.project || i.project === project) && (!cat || i.category === cat));
   const out = items.filter((i) => holderOf(i.id, data.checkouts));

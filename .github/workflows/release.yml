@@ -1,6 +1,7 @@
 name: Release
 # Push a tag like v0.1.0 to build unsigned installers for Mac, Windows and Linux
-# and attach them to a draft GitHub Release.
+# and attach them to a draft GitHub Release. The release notes are that
+# version's section of CHANGELOG.md; the release stops if there isn't one.
 on:
   push:
     tags: ["v*"]
@@ -9,7 +10,33 @@ permissions:
   contents: write
 
 jobs:
+  notes:
+    runs-on: ubuntu-latest
+    outputs:
+      body: ${{ steps.notes.outputs.body }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Release notes from the changelog
+        id: notes
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/release-notes.mjs "$TAG" > notes.md
+          { echo "body<<END_OF_NOTES"; cat notes.md; echo "END_OF_NOTES"; } >> "$GITHUB_OUTPUT"
+          # tauri-action only sets the notes on a release it creates. If this one
+          # was made on GitHub first with no notes, fill them in. Notes someone
+          # wrote by hand are left alone.
+          blank=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.tag_name == env.TAG and ((.body // "") | test("^\\s*$")))] | length')
+          if [ "$blank" != "0" ]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          fi
+
   build:
+    needs: notes
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +69,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Many Produce ${{ github.ref_name }}
-          releaseBody: "Unsigned build. See the README for install steps."
+          releaseBody: ${{ needs.notes.outputs.body }}
           releaseDraft: true
           args: ${{ matrix.args }}

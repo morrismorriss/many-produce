@@ -4,10 +4,12 @@ What's new in each version of Many Produce, newest first.
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-31
+
 ### Changed
 
 - Each release page now lists what changed in that version.
-- Every change to the code now goes through extra automatic checks for mistakes. Nothing in the app looks or works differently.
+- Every change to the code now goes through extra automatic checks for mistakes.
 
 ### Fixed
 

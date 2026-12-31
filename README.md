@@ -117,7 +117,7 @@ WEBKIT_DISABLE_DMABUF_RENDERER=0 __NV_DISABLE_EXPLICIT_SYNC=0 many-produce
 WEBKIT_DISABLE_DMABUF_RENDERER=1 many-produce
 ```
 
-With the AppImage, use its file name instead of `many-produce`, like `./Many.Produce_0.4.3_amd64.AppImage`. Tauri's [Linux graphics page](https://v2.tauri.app/develop/debug/linux-graphics/) has more to try.
+With the AppImage, use its file name instead of `many-produce`, like `./Many.Produce_0.4.4_amd64.AppImage`. Tauri's [Linux graphics page](https://v2.tauri.app/develop/debug/linux-graphics/) has more to try.
 
 ## How it's built
 

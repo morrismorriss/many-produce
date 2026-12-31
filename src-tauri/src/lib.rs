@@ -12,6 +12,9 @@
 //! turned sync on (or pressed a Todoist button). The web view's CSP
 //! (tauri.conf.json) blocks every other connection.
 
+#[cfg(target_os = "linux")]
+mod linux_graphics;
+
 use notify::{RecursiveMode, Watcher};
 use serde::Serialize;
 use std::fs;
@@ -559,6 +562,10 @@ async fn export_file(app: tauri::AppHandle, name: String, contents: String) -> R
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Must stay first, before Tauri or anything else starts a thread.
+    #[cfg(target_os = "linux")]
+    linux_graphics::apply();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

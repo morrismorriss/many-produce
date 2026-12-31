@@ -158,7 +158,7 @@ export function upsertWithFees(
   sponsors: Sponsor[],
 ): LedgerEntry[] {
   const existingFee = ledger.find((e) => autoFeeFor(e) === entry.id);
-  let next = ledger.filter((e) => e.id !== entry.id && autoFeeFor(e) !== entry.id);
+  const next = ledger.filter((e) => e.id !== entry.id && autoFeeFor(e) !== entry.id);
   next.push(entry);
   const fee = sponsorFeeEntry(entry, projects, sponsors, existingFee?.id);
   if (fee) next.push(fee);

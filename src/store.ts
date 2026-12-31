@@ -370,7 +370,7 @@ export const useStore = create<State>()((set, get) => {
       }
       const v = d.files.length + 1;
       const base = `v${v}-${label.toLowerCase().replace(/^v\d+\s*/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "file"}`;
-      let rel: string | null = null;
+      let rel: string | null;
       try {
         rel = await fs.importPick(path, base, `Choose the file for "${label}"`);
       } catch (e) {

@@ -280,11 +280,11 @@ export function parseScreenplayText(text: string): StripScene[] {
     if (!cur) continue;
     lines++;
     const next = (rows[i + 1] ?? "").trim();
-    const isCue = (/^[A-Z][A-Z0-9 .'\-]+(\s*\(.*\))?\^?$/.test(raw) || raw.startsWith("@")) && next && !/^(CUT TO|FADE|DISSOLVE)/.test(raw);
+    const isCue = (/^[A-Z][A-Z0-9 .'-]+(\s*\(.*\))?\^?$/.test(raw) || raw.startsWith("@")) && next && !/^(CUT TO|FADE|DISSOLVE)/.test(raw);
     if (isCue) {
       const c = cleanCharacter(raw.replace(/^@/, "")).toUpperCase();
       if (c.length > 1 && !cur.characters.includes(c)) cur.characters.push(c);
-    } else if (!cur.description && !/^[(\[]/.test(raw)) cur.description = raw.slice(0, 120);
+    } else if (!cur.description && !/^[([]/.test(raw)) cur.description = raw.slice(0, 120);
   }
   close();
   return out;

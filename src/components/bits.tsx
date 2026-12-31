@@ -3,6 +3,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Alloc } from "../lib/types";
 import { useApp } from "../store";
 
+/** Run `open` when the user asks for a new item (Cmd/Ctrl+N). */
+export function useNewItem(open: () => void) {
+  const { newItemSignal } = useApp();
+  useEffect(() => {
+    if (newItemSignal) open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new signal should open something, not a re-render that makes a new `open`
+  }, [newItemSignal]);
+}
+
 export function ProjectTag({ slug, share }: { slug: string; share?: number }) {
   const { projectBySlug } = useApp();
   const p = projectBySlug(slug);
@@ -85,6 +94,7 @@ export function EditCell({
   placeholder?: string;
 }) {
   const [v, setV] = useState(String(value ?? ""));
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- replaces the draft when the saved value changes somewhere else
   useEffect(() => setV(String(value ?? "")), [value]);
   const commit = () => {
     if (v !== String(value ?? "")) onSave(v);

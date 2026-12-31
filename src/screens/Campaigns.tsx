@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Chips, Field, Modal, Plus, Progress, ProjectTag, Tile } from "../components/bits";
+import { useMemo, useState } from "react";
+import { Chips, Field, Modal, Plus, Progress, ProjectTag, Tile, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { activeGoal, campaignRaised, campaignStats, resultLine } from "../lib/campaigns";
 import { draftValues, fillTemplate } from "../lib/paperwork";
@@ -17,12 +17,12 @@ export function blankCampaign(project: string, patch: Partial<Campaign> = {}): C
 }
 
 export function Campaigns() {
-  const { data, project, today, money, saveCampaign, newItemSignal } = useApp();
+  const { data, project, today, money, saveCampaign } = useApp();
   const [filter, setFilter] = useState<Filter>("Everything");
   const [editing, setEditing] = useState<Campaign | null>(null);
   const [dragging, setDragging] = useState("");
   const defProject = project || data.projects.find((p) => !p.builtin)?.slug || "overhead";
-  useEffect(() => { if (newItemSignal) setEditing(blankCampaign(defProject)); }, [newItemSignal]); // eslint-disable-line react-hooks/exhaustive-deps
+  useNewItem(() => setEditing(blankCampaign(defProject)));
 
   const list = useMemo(
     () => data.campaigns.filter((c) => (!project || c.project === project) && (filter === "Everything" || c.type === filter)),

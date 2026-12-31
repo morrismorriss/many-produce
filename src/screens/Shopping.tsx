@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { safeExternalUrl } from "../components/Support";
 import { CsvImportModal } from "../components/CsvImport";
-import { Chips, EditCell, Empty, Field, Modal, Plus, ProjectTag, Tile, printHtml, saveTextFile } from "../components/bits";
+import { Chips, EditCell, Empty, Field, Modal, Plus, ProjectTag, Tile, printHtml, saveTextFile, useNewItem } from "../components/bits";
 import { Header } from "../components/Shell";
 import { buyerListText, buyerRole, cost, defaultMoney, summarize } from "../lib/shopping";
 import { SHOP_DEPARTMENTS, SHOP_MONEY, type BuyerRole, type ShoppingItem } from "../lib/types";
@@ -22,7 +22,7 @@ export function moneyOptions(sources: { name: string; sponsor?: string }[]): str
 }
 
 export function Shopping() {
-  const { data, project, allPayments, money, newItemSignal, saveShoppingItem, setGotIt, deleteShoppingItem, moveToEquipment } = useApp();
+  const { data, project, allPayments, money, saveShoppingItem, setGotIt, deleteShoppingItem, moveToEquipment } = useApp();
   const [filter, setFilter] = useState<BuyerFilter>("Everyone");
   const [dept, setDept] = useState("");
   const [showDone, setShowDone] = useState(true);
@@ -30,7 +30,7 @@ export function Shopping() {
   const [reimbursing, setReimbursing] = useState<ShoppingItem | null>(null);
   const [listFor, setListFor] = useState(false);
   const [importing, setImporting] = useState(false);
-  useEffect(() => { if (newItemSignal) setAdding(true); }, [newItemSignal]);
+  useNewItem(() => setAdding(true));
 
   const all = useMemo(() => Object.values(data.shopping).flat().filter((i) => !project || i.project === project), [data.shopping, project]);
   const list = all

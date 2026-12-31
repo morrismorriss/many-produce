@@ -234,7 +234,7 @@ export async function loadVault(vaultFs: VaultFS): Promise<VaultData> {
   try {
     return await loadVaultInner(fs);
   } catch (e) {
-    throw new Error(lastRead ? `Couldn't read ${lastRead}: ${e instanceof Error ? e.message : String(e)}` : String(e));
+    throw new Error(lastRead ? `Couldn't read ${lastRead}: ${e instanceof Error ? e.message : String(e)}` : String(e), { cause: e });
   }
 }
 

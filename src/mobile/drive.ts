@@ -124,7 +124,7 @@ async function call(token: string, url: string, init: RequestInit = {}): Promise
   try {
     r = await fetch(url, { ...init, signal: ctl.signal, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
   } catch (e) {
-    throw new Error(ctl.signal.aborted ? "Google Drive didn't answer in time. Check your connection and try again." : `Couldn't reach Google Drive (${String((e as Error).message ?? e)}).`);
+    throw new Error(ctl.signal.aborted ? "Google Drive didn't answer in time. Check your connection and try again." : `Couldn't reach Google Drive (${String((e as Error).message ?? e)}).`, { cause: e });
   } finally {
     clearTimeout(timer);
   }

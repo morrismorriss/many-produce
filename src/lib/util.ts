@@ -99,7 +99,7 @@ export function fmtMoney(n: number, currency = "USD", opts: { sign?: boolean; ce
 }
 
 export function parseMoney(s: string): number {
-  const n = Number(String(s).replace(/[^0-9.\-]/g, ""));
+  const n = Number(String(s).replace(/[^0-9.-]/g, ""));
   return Number.isFinite(n) ? n : 0;
 }
 

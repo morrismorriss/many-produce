@@ -10,6 +10,7 @@ import {
   sponsorFeeEntry,
   totals,
   upsertWithFees,
+  withSponsorDefaults,
 } from "../src/lib/ledger";
 import { groupOf, ledgerEntryForPayment, paymentsFromMd, paymentsToICS, paymentsToMd } from "../src/lib/payments";
 import { FISCAL_TAG, type LedgerEntry, type Payment, type Person, type Project, type ScheduleEvent, type ShoppingItem, type InventoryItem, type Sponsor } from "../src/lib/types";
@@ -133,6 +134,20 @@ describe("ledger", () => {
   it("notes ticket sales through a sponsor", () => {
     expect(earnedIncomeNote({ kind: "income", category: "Ticket sales", tags: [FISCAL_TAG] })).toMatch(/earned income/);
     expect(earnedIncomeNote({ kind: "income", category: "Donations", tags: [FISCAL_TAG] })).toBeNull();
+  });
+
+  it("fills in where new sponsored income goes, and corrects it when the category changes", () => {
+    const fund = "Fractured Atlas fund";
+    const direct = "Direct (earned income)";
+    const base = { kind: "income", category: "Donations", source: "", tags: ["Online"] } as unknown as LedgerEntry;
+    const donation = withSponsorDefaults(base, fund, "");
+    expect(donation).toMatchObject({ source: fund, tags: ["Online", FISCAL_TAG] });
+    const tickets = withSponsorDefaults({ ...donation, category: "Ticket sales" }, fund, fund);
+    expect(tickets).toMatchObject({ source: direct, tags: ["Online"] });
+    expect(withSponsorDefaults({ ...tickets, category: "Grants" }, fund, direct)).toMatchObject({ source: fund, tags: ["Online", FISCAL_TAG] });
+    // Typed by hand: kept.
+    expect(withSponsorDefaults({ ...donation, source: "Checking", category: "Ticket sales" }, fund, fund).source).toBe("Checking");
+    expect(withSponsorDefaults({ ...base, category: "Other" }, fund, "")).toEqual({ ...base, category: "Other" });
   });
 
   it("computes source balances from opening balance and ledger", () => {

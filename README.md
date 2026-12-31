@@ -93,7 +93,7 @@ Build installers for your platform:
 npm run tauri build
 ```
 
-Push a `v*` tag to build unsigned Mac, Windows and Linux installers on GitHub Actions. They're attached to a draft release.
+Push a `v*` tag to build unsigned Mac, Windows and Linux installers on GitHub Actions. They're attached to a draft release, with that version's section of [CHANGELOG.md](CHANGELOG.md) as the notes.
 
 ### Installing an unsigned build
 

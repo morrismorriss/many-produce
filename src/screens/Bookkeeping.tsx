@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { earnedIncomeNote, isAutoFee, signedShare, totals } from "../lib/ledger";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { earnedIncomeNote, isAutoFee, signedShare, totals, withSponsorDefaults } from "../lib/ledger";
 import { DIRECT_SOURCE, FISCAL_TAG, type Alloc, type EntryKind, type LedgerEntry } from "../lib/types";
 import { allocTouches, allocValid, fmtDate, round2, single, uid } from "../lib/util";
 import { useApp } from "../store";
@@ -177,15 +177,13 @@ export function EntryForm({ kind: initialKind, existing, onDone }: { kind?: Entr
   const setKind = (k: EntryKind) => setE((x) => ({ ...x, kind: k, category: (k === "income" ? data.settings.income_categories : data.settings.expense_categories).includes(x.category) ? x.category : "" }));
 
   // Project default: when the project has a fiscal sponsor, new contributed income goes through it.
+  const filledSource = useRef("");
   useEffect(() => {
     if (existing || e.kind !== "income" || !sponsor) return;
-    if (e.category === "Ticket sales") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fills in defaults for the chosen category; the person can still change them
-      setE((x) => ({ ...x, source: x.source || DIRECT_SOURCE, tags: x.tags.filter((t) => t !== FISCAL_TAG) }));
-    } else if (["Donations", "Grants", "Fundraiser"].includes(e.category) && !e.tags.includes(FISCAL_TAG)) {
-      const fund = data.settings.money_sources.find((s) => s.sponsor === sponsor.slug)?.name;
-      setE((x) => ({ ...x, tags: [...x.tags, FISCAL_TAG], source: x.source || fund || "" }));
-    }
+    const fund = data.settings.money_sources.find((s) => s.sponsor === sponsor.slug)?.name ?? "";
+    const next = withSponsorDefaults(e, fund, filledSource.current);
+    if (next.source !== e.source) filledSource.current = next.source;
+    setE(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply the default when the type or category changes, not after someone edits the tags or source
   }, [e.category, e.kind]);
 

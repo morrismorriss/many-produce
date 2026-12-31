@@ -12,7 +12,13 @@ What's new in each version of Many Produce, newest first.
 ### Fixed
 
 - Cmd/Ctrl+N only adds something on the screen you're on. Before, screens you opened later acted on it too, and Budget saved a blank "New line" each time you opened it.
+- New income: switching the category from a donation to ticket sales no longer leaves "Deposited to" on your sponsor's fund, and switching back works too. An account you typed yourself is kept.
+- Draft from template: one person's flat fee no longer stays filled in when you pick someone else or switch to a venue agreement. A fee you typed yourself is kept.
 - Linux: a workaround for the blank or flickering window on computers with NVIDIA graphics. The README explains how to turn it off.
+
+### Security
+
+- Updated the CSV reader, so a specially made file can't freeze the app when you import it.
 
 ## [0.4.3] - 2026-12-15
 

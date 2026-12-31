@@ -170,6 +170,23 @@ export function removeWithFees(ledger: LedgerEntry[], id: string): { next: Ledge
   return { next: ledger.filter((e) => !removed.includes(e)), removed };
 }
 
+/**
+ * Defaults for a new income entry on a project with a fiscal sponsor:
+ * contributed income goes to the sponsor's fund, ticket sales don't. `filled`
+ * is the money source this last filled in. It's swapped when the category
+ * changes; one the person typed is kept.
+ */
+export function withSponsorDefaults(e: LedgerEntry, fund: string, filled: string): LedgerEntry {
+  const source = (preset: string) => (!e.source || e.source === filled ? preset : e.source);
+  if (e.category === "Ticket sales") {
+    return { ...e, source: source(DIRECT_SOURCE), tags: e.tags.filter((t) => t !== FISCAL_TAG) };
+  }
+  if (["Donations", "Grants", "Fundraiser"].includes(e.category) && !e.tags.includes(FISCAL_TAG)) {
+    return { ...e, source: source(fund), tags: [...e.tags, FISCAL_TAG] };
+  }
+  return e;
+}
+
 /** The gentle note for ticket sales routed through a sponsor. */
 export function earnedIncomeNote(e: Pick<LedgerEntry, "kind" | "category" | "tags">): string | null {
   if (e.kind === "income" && e.category === "Ticket sales" && e.tags.includes(FISCAL_TAG)) {

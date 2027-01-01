@@ -4,6 +4,15 @@ What's new in each version of Many Produce, newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- If your vault contains a link (symlink) to a file or folder somewhere else on your computer, Many Produce no longer follows it and tells you which one it is. Replace it with the real file or folder. Backups leave these links out and list them.
+
+### Security
+
+- Links inside your vault can't be used to read, change, delete or open files outside it. The shared themes folder has the same protection.
+- If you're updating from a version before 0.2.1, the app asks you once to confirm your vault.
+
 ## [0.4.4]
 
 ### Changed

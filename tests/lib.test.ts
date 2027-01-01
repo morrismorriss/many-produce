@@ -824,6 +824,14 @@ describe("backup and import", () => {
     expect(Object.keys(csv)).toEqual(expect.arrayContaining(["ledger.csv", "collaborators.csv", "schedule.csv", "clearances.csv"]));
     expect(csv["collaborators.csv"].split("\n")[1]).toContain("Ana Reyes");
   });
+  it("leaves links that lead outside the vault out of the zip, and lists them", async () => {
+    const fs = new MemoryFS({ "people/ana.md": "Ana", "people/linked.md": "elsewhere" });
+    const list = fs.list.bind(fs);
+    fs.list = async (dir) => (await list(dir)).map((e) => ({ ...e, outside: e.name === "linked.md" }));
+    const skipped: string[] = [];
+    expect(Object.keys(await collectVault(fs, skipped))).toEqual(["people/ana.md"]);
+    expect(skipped).toEqual(["people/linked.md"]);
+  });
   it("imports a bank statement, skipping what's already there", async () => {
     const v = await loadVault(new MemoryFS(sampleVault(today)));
     const rows = [

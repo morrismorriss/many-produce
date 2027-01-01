@@ -5,20 +5,22 @@
 //! web view can never read or write outside it. Anything outside the vault
 //! (choosing a vault, importing a receipt, saving an export) goes through a
 //! native dialog shown from here, so the web view never supplies a path
-//! outside the vault itself.
+//! outside the vault itself. The checks are in access.rs.
 //!
 //! Network: the only outbound connection the app makes is `todoist_request`,
 //! to api.todoist.com, and only when the user has saved a Todoist token and
 //! turned sync on (or pressed a Todoist button). The web view's CSP
 //! (tauri.conf.json) blocks every other connection.
 
+mod access;
 #[cfg(target_os = "linux")]
 mod linux_graphics;
 
+use access::{approval, canon, resolve, Approval};
 use notify::{RecursiveMode, Watcher};
 use serde::Serialize;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -34,10 +36,6 @@ fn vaults_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let d = app.path().app_config_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&d).map_err(|e| e.to_string())?;
     Ok(d.join(VAULTS_FILE))
-}
-
-fn canon(p: &Path) -> String {
-    p.canonicalize().unwrap_or_else(|_| p.to_path_buf()).to_string_lossy().to_string()
 }
 
 /// None when the list has never been written (first run after updating).
@@ -84,6 +82,8 @@ struct WatchState(Mutex<Option<notify::RecommendedWatcher>>);
 struct Entry {
     name: String,
     is_dir: bool,
+    /// A link that leads outside the vault, so it can't be read.
+    outside: bool,
 }
 
 fn root(state: &tauri::State<VaultState>) -> Result<PathBuf, String> {
@@ -95,23 +95,30 @@ fn root(state: &tauri::State<VaultState>) -> Result<PathBuf, String> {
         .ok_or_else(|| "No vault folder is open".to_string())
 }
 
-/// Resolve a vault-relative path, refusing anything that escapes the vault.
-fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
-    let rel_path = Path::new(rel);
-    for c in rel_path.components() {
-        match c {
-            Component::Normal(_) | Component::CurDir => {}
-            _ => return Err(format!("Path not allowed: {rel}")),
-        }
-    }
-    Ok(root.join(rel_path))
+/// Updating from a version that kept no list of vaults: ask about the one that
+/// was open. The dialog is shown from here, so the web view can't answer it.
+async fn confirm_vault(app: &tauri::AppHandle, p: &Path) -> Result<bool, String> {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+    let a = app.clone();
+    let text = format!(
+        "Many Produce now only opens folders you've approved. Is this your vault?\n\n{}\n\nYou'll only be asked once. Nothing in the folder changes.",
+        p.display()
+    );
+    off_main(move || {
+        a.dialog()
+            .message(text)
+            .title("Open your vault?")
+            .buttons(MessageDialogButtons::OkCancelCustom("Open this vault".into(), "Cancel".into()))
+            .blocking_show()
+    })
+    .await
 }
 
 #[tauri::command]
-fn vault_open(
+async fn vault_open(
     app: tauri::AppHandle,
-    state: tauri::State<VaultState>,
-    watch: tauri::State<WatchState>,
+    state: tauri::State<'_, VaultState>,
+    watch: tauri::State<'_, WatchState>,
     path: String,
 ) -> Result<(), String> {
     use tauri::Emitter;
@@ -119,19 +126,17 @@ fn vault_open(
     if !p.is_absolute() {
         return Err("The vault path must be absolute".into());
     }
-    match read_vaults(&app)? {
-        // Only folders the user picked in the folder dialog.
-        Some(list) if !list.contains(&canon(&p)) => return Err("Choose the vault folder again".into()),
-        Some(_) => {}
-        // First run after updating: trust the vault that was already open.
-        None => remember_vault(&app, &p)?,
+    match approval(read_vaults(&app)?.as_deref(), &p) {
+        Approval::Approved => {}
+        Approval::Ask if confirm_vault(&app, &p).await? => remember_vault(&app, &p)?,
+        _ => return Err("Choose your vault folder again. Many Produce only opens folders you've approved.".into()),
     }
     fs::create_dir_all(&p).map_err(|e| e.to_string())?;
     *state.0.lock().map_err(|e| e.to_string())? = Some(p.clone());
 
     // Replace any previous watcher. Events carry vault-relative paths.
     let root = p.canonicalize().unwrap_or(p.clone());
-    let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+    let mut watcher = notify::RecommendedWatcher::new(move |res: notify::Result<notify::Event>| {
         if let Ok(ev) = res {
             if matches!(ev.kind, notify::EventKind::Access(_)) {
                 return;
@@ -146,7 +151,7 @@ fn vault_open(
                 let _ = app.emit("vault-changed", rels);
             }
         }
-    })
+    }, notify::Config::default().with_follow_symlinks(false)) // a link could lead outside the vault
     .map_err(|e| e.to_string())?;
     watcher.watch(&p, RecursiveMode::Recursive).map_err(|e| e.to_string())?;
     *watch.0.lock().map_err(|e| e.to_string())? = Some(watcher);
@@ -211,7 +216,8 @@ fn openable(p: &Path) -> bool {
 #[tauri::command]
 fn vault_open_file(state: tauri::State<VaultState>, path: String) -> Result<(), String> {
     let p = resolve(&root(&state)?, &path)?;
-    if !openable(&p) {
+    // A link is only as safe as the file it opens.
+    if !openable(&p) || !p.canonicalize().map_or(true, |real| openable(&real)) {
         return Err("For safety, Many Produce only opens documents, images and text files. Open this one from your file manager.".into());
     }
     if !p.is_file() {
@@ -267,7 +273,7 @@ fn read_json_dir(d: &Path, source: &str, out: &mut Vec<(String, String, String)>
     let Ok(rd) = fs::read_dir(d) else { return };
     for e in rd.flatten() {
         let p = e.path();
-        if p.extension().and_then(|x| x.to_str()) != Some("json") {
+        if p.extension().and_then(|x| x.to_str()) != Some("json") || !e.file_name().to_str().is_some_and(|n| resolve(d, n).is_ok()) {
             continue;
         }
         if let (Some(stem), Ok(text)) = (p.file_stem().and_then(|x| x.to_str()), fs::read_to_string(&p)) {
@@ -290,11 +296,13 @@ fn themes_list(app: tauri::AppHandle) -> Result<Vec<(String, String, String)>, S
 
 #[tauri::command]
 fn theme_save(app: tauri::AppHandle, name: String, contents: String) -> Result<(), String> {
-    fs::write(themes_dir_path(&app)?.join(theme_file(&name)?), &contents).map_err(|e| e.to_string())?;
+    fs::write(resolve(&themes_dir_path(&app)?, &theme_file(&name)?)?, &contents).map_err(|e| e.to_string())?;
     if let Some(mw) = many_write_themes(&app) {
         // Many Write lists files named custom-<id>.json; the file is a superset of its format.
         let _ = fs::create_dir_all(&mw);
-        let _ = fs::write(mw.join(format!("custom-{}", theme_file(&name)?)), &contents);
+        if let Ok(p) = resolve(&mw, &format!("custom-{}", theme_file(&name)?)) {
+            let _ = fs::write(p, &contents);
+        }
     }
     Ok(())
 }
@@ -439,9 +447,8 @@ fn vault_write(state: tauri::State<VaultState>, path: String, contents: String) 
     // Write to a temp file then rename, so a crash never leaves half a file.
     // The temp name keeps the full file name, so budget.csv and budget.md
     // written at the same moment can't clobber each other's temp file.
-    let mut tmp_name = p.file_name().ok_or("Bad file name")?.to_os_string();
-    tmp_name.push(".mp-tmp");
-    let tmp = p.with_file_name(tmp_name);
+    p.file_name().ok_or("Bad file name")?;
+    let tmp = resolve(&root(&state)?, &format!("{path}.mp-tmp"))?;
     fs::write(&tmp, contents).map_err(|e| e.to_string())?;
     fs::rename(&tmp, &p).map_err(|e| e.to_string())
 }
@@ -464,7 +471,8 @@ fn vault_write_in_place(state: tauri::State<VaultState>, path: String, contents:
 
 #[tauri::command]
 fn vault_list(state: tauri::State<VaultState>, path: String) -> Result<Vec<Entry>, String> {
-    let p = resolve(&root(&state)?, &path)?;
+    let dir = root(&state)?;
+    let p = resolve(&dir, &path)?;
     if !p.exists() {
         return Ok(vec![]);
     }
@@ -475,7 +483,9 @@ fn vault_list(state: tauri::State<VaultState>, path: String) -> Result<Vec<Entry
         if name.starts_with('.') && name != ".manyproduce" {
             continue;
         }
-        out.push(Entry { name, is_dir: e.path().is_dir() });
+        let is_link = e.file_type().map_err(|e| e.to_string())?.is_symlink();
+        let outside = is_link && resolve(&dir, &Path::new(&path).join(&name).to_string_lossy()).is_err();
+        out.push(Entry { name, is_dir: e.path().is_dir(), outside });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(out)
@@ -492,7 +502,7 @@ fn vault_trash(state: tauri::State<VaultState>, path: String) -> Result<String, 
     let ts = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?.as_millis();
     let name = path.replace(['/', '\\'], "__");
     let rel = format!(".manyproduce/trash/{ts}-{name}");
-    let dest = r.join(&rel);
+    let dest = resolve(&r, &rel)?;
     fs::create_dir_all(dest.parent().unwrap()).map_err(|e| e.to_string())?;
     fs::rename(src, dest).map_err(|e| e.to_string())?;
     Ok(rel)
@@ -601,7 +611,6 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::resolve;
     use std::path::Path;
 
     #[test]
@@ -637,13 +646,5 @@ mod tests {
         assert_eq!(super::safe_ext(Path::new("/a/b.PDF")), "pdf");
         assert_eq!(super::safe_ext(Path::new("/a.dir/noext")), "bin");
         assert_eq!(super::safe_ext(Path::new("/a/b.c d")), "bin");
-    }
-
-    #[test]
-    fn rejects_escapes() {
-        let r = Path::new("/vault");
-        assert!(resolve(r, "../etc/passwd").is_err());
-        assert!(resolve(r, "/etc/passwd").is_err());
-        assert!(resolve(r, "ledger/2026.csv").is_ok());
     }
 }

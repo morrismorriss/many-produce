@@ -19,6 +19,7 @@ src/
   store.ts      app state and every action that saves
   styles/app.css   design tokens (CSS variables) and all desktop styles
 src-tauri/src/lib.rs   Rust commands: file access limited to the vault, dialogs, themes, Todoist
+src-tauri/src/access.rs   which folders and files the app may touch. Every path goes through resolve()
 src-tauri/src/linux_graphics.rs   blank window workaround for NVIDIA on Linux; runs before anything else
 scripts/        release-notes.mjs, used by the release workflow
 tests/          vitest unit tests; Rust tests sit at the bottom of lib.rs
@@ -58,7 +59,7 @@ npm run tauri build      # build installers for this computer
 
 ## Good to know
 
-- File access is enforced in Rust. The web side only sends vault-relative paths; anything outside the vault goes through a dialog opened from Rust.
+- File access is enforced in Rust. The web side only sends vault-relative paths; anything outside the vault goes through a dialog opened from Rust. Use `resolve()` in `access.rs` for every path, including temporary files: it also blocks links that lead outside.
 - The web view can't reach the network (see `csp` in `tauri.conf.json`). Todoist calls are made from Rust.
 - Themes are shared through the `Many Apps/themes` folder, and the format is a superset of Many Write's. Don't break either.
 - Budget CSVs share their first seven columns with Many Apply. Keep them the same.

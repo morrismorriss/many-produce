@@ -4,6 +4,8 @@ What's new in each version of Many Produce, newest first.
 
 ## [Unreleased]
 
+## [0.4.5]
+
 ### Changed
 
 - If your vault contains a link (symlink) to a file or folder somewhere else on your computer, Many Produce no longer follows it and tells you which one it is. Replace it with the real file or folder. Backups leave these links out and list them.

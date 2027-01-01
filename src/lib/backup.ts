@@ -8,13 +8,17 @@ import { anchorsFor, resolveDue } from "./timeline";
 import type { LedgerEntry, VaultData } from "./types";
 import { formatAlloc, parseAlloc, round2, uid } from "./util";
 
-/** Every file in the vault (except the trash), as bytes for a zip. */
-export async function collectVault(fs: VaultFS): Promise<Record<string, Uint8Array>> {
+/**
+ * Every file in the vault (except the trash), as bytes for a zip. Links that
+ * lead outside the vault can't be read; their paths are added to `skipped`.
+ */
+export async function collectVault(fs: VaultFS, skipped: string[] = []): Promise<Record<string, Uint8Array>> {
   const out: Record<string, Uint8Array> = {};
   const walk = async (dir: string) => {
     for (const e of await fs.list(dir)) {
       const path = dir ? `${dir}/${e.name}` : e.name;
       if (path === ".manyproduce/trash" || path.endsWith(".mp-tmp")) continue;
+      if (e.outside) { skipped.push(path); continue; }
       if (e.is_dir) await walk(path);
       else if (fs.readBase64) {
         const b64 = await fs.readBase64(path);

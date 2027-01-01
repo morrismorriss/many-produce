@@ -5,6 +5,8 @@
 export interface DirEntry {
   name: string;
   is_dir: boolean;
+  /** A link that leads outside the vault. The desktop app won't read it. */
+  outside?: boolean;
 }
 
 export interface VaultFS {

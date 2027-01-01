@@ -317,7 +317,7 @@ function YearEndButton({ year }: { year: string }) {
       };
       let missingFiles = 0;
       const addFile = async (vaultPath: string, zipPath: string) => {
-        const b64 = fs.readBase64 ? await fs.readBase64(vaultPath) : await fs.read(vaultPath).then((t) => (t === null ? null : btoa(unescape(encodeURIComponent(t)))));
+        const b64 = fs.readBase64 ? await fs.readBase64(vaultPath).catch(() => null) : await fs.read(vaultPath).then((t) => (t === null ? null : btoa(unescape(encodeURIComponent(t)))));
         if (b64 === null) { missingFiles++; return; }
         files[zipPath] = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       };
@@ -332,7 +332,7 @@ function YearEndButton({ year }: { year: string }) {
           `W-9 forms are not included. This is a record, not tax advice.\n`,
       );
       await saveBinaryFile(`many-produce-${year}-year-end.zip`, zipSync(files));
-      toast(missingFiles ? `Year-end packet saved. ${missingFiles} attached file(s) couldn't be found.` : "Year-end packet saved");
+      toast(missingFiles ? `Year-end packet saved. ${missingFiles} attached file(s) couldn't be found or read.` : "Year-end packet saved");
     } catch (e) {
       toast(`Couldn't build the packet: ${String(e)}`);
     } finally {

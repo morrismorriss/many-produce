@@ -54,7 +54,7 @@ export default function App() {
     (async () => {
       if (isTauri()) {
         const last = lsGet(LAST_VAULT);
-        if (last) await open(await openDesktopVault(last)).catch(() => lsSet(LAST_VAULT, null));
+        if (last) await open(await openDesktopVault(last)).catch((e) => { lsSet(LAST_VAULT, null); setError(String(e)); });
       } else {
         const saved = MemoryFS.fromLocalStorage();
         if (saved) await open(saved);
